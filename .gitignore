@@ -1,0 +1,14 @@
+bin/
+obj/
+.vs/
+.vscode/
+data/
+*.user
+*.db
+*.db-shm
+*.db-wal
+.env
+appsettings.*.local.json
+generated-projects/*
+!generated-projects/.gitkeep
+TestResults/

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\EodbFactory.Domain\EodbFactory.Domain.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\..\orchestration\**\*.cs" Link="orchestration\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\agents\**\*.cs" Link="agents\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\requirement-engine\**\*.cs" Link="requirements\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\project-generator\**\*.cs" Link="generation\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\validation-engine\**\*.cs" Link="validation\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\mcp-servers\**\*.cs" Link="mcp\%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+<Solution>
+  <Folder Name="/document-intelligence/">
+    <Project Path="document-intelligence/EodbFactory.DocumentIntelligence.csproj" />
+  </Folder>
+  <Folder Name="/infrastructure/">
+    <Project Path="infrastructure/EodbFactory.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/knowledge-engine/">
+    <Project Path="knowledge-engine/EodbFactory.Knowledge.csproj" />
+  </Folder>
+  <Folder Name="/platform-api/">
+    <Project Path="platform-api/EodbFactory.Api.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="shared/EodbFactory.Application/EodbFactory.Application.csproj" />
+    <Project Path="shared/EodbFactory.Domain/EodbFactory.Domain.csproj" />
+  </Folder>
+  <Folder Name="/source-intelligence/">
+    <Project Path="source-intelligence/EodbFactory.SourceIntelligence.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/EodbFactory.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <ProjectReference Include="..\shared\EodbFactory.Application\EodbFactory.Application.csproj" />
+    <ProjectReference Include="..\shared\EodbFactory.Domain\EodbFactory.Domain.csproj" />
+    <ProjectReference Include="..\infrastructure\EodbFactory.Infrastructure.csproj" />
+    <ProjectReference Include="..\knowledge-engine\EodbFactory.Knowledge.csproj" />
+    <ProjectReference Include="..\source-intelligence\EodbFactory.SourceIntelligence.csproj" />
+    <ProjectReference Include="..\document-intelligence\EodbFactory.DocumentIntelligence.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+    <PackageReference Include="OpenTelemetry.Api" Version="1.15.3" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.15.1" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.15.1" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,149 @@
+{
+  "modules": [
+    {
+      "key": "investor-registration",
+      "name": "Investor registration",
+      "commonality": "common",
+      "keywords": ["investor registration", "register with", "investor shall register", "pre-registration"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/Registration", "symbol": "ModuleInfo", "note": "Registration module is a transaction-script boundary. Login hashing on the Web Forms site uses MD5." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/AuthService/AuthService.API/Controllers/AuthController.cs", "symbol": "Register", "note": "POST api/Auth/Register. OTP storage uses Redis inside Nivesh Mitra." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP.BAL/PreRegBAL", "symbol": "PreRegBAL", "note": "Pre-registration BAL over SQL Server procedures." }
+      ]
+    },
+    {
+      "key": "caf",
+      "name": "Common application form",
+      "commonality": "partial",
+      "keywords": ["common application form", "caf", "questionnaire"],
+      "sources": [
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/UPSWSWebAPI/UPSWS.Infrastructure/Repositories/CAFRepository.cs", "symbol": "GetCFECAFDetails", "note": "Calls PostgreSQL function fun_get_cafdetails. The function body is not in Git." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP.BAL/CFEBAL/CFEBAL.cs", "symbol": "InsertQuestionnaireCFE", "note": "Calls USP_INSCFEQUESTIONNAREDETAILS via CFEDAL." },
+        { "projectKey": "TGIPASS", "path": "src/Modules/CfeApprovals/TGiPASS.Modules.CfeApprovals.Api/Controllers/CfeApprovalsController.cs", "symbol": "CfeApprovalsController", "note": "CFE questionnaire data is still served as RPC wrappers over General.cs." }
+      ]
+    },
+    {
+      "key": "cfe-cfo",
+      "name": "Consent to establish and consent to operate",
+      "commonality": "partial",
+      "keywords": ["consent to establish", "consent to operate", "cfe", "cfo"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/CfeApprovals", "symbol": "CfeApprovalsController", "note": "Gateway route /api/cfe-approvals. CFO is a separate module." },
+        { "projectKey": "TGIPASS", "path": "src/Modules/CfoApprovals", "symbol": "CfoApprovalsController", "note": "Gateway route /api/cfo-approvals." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/UPSWSWebAPI/UPSWS.API/Controllers/CFEController.cs", "symbol": "CFEController", "note": "Department-shaped CFE API. CFOController is separate." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP.BAL/CFEBAL/CFEBAL.cs", "symbol": "CFEBAL", "note": "BAL returns DataSet from SQL Server procedures named in CFEConstants." }
+      ]
+    },
+    {
+      "key": "approval-routing",
+      "name": "Department-wise approval routing",
+      "commonality": "partial",
+      "keywords": ["approval routing", "department-wise", "department wise", "department approval"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/CfeApprovals/TGiPASS.Modules.CfeApprovals.Api/Controllers/CfeApprovalsController.cs", "symbol": "insertDepartmentProcess", "note": "RPC wrapper for General.insertDepartmentProcess. Procedure body is not in Git." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/UPSWSWebAPI/UPSWS.Infrastructure/Repositories/CAFRepository.cs", "symbol": "SaveDeptWiseWizardAsync", "note": "Persists DeptWiseWizard through a PostgreSQL jsonb function. POST api/CAF/save-dept-wise-wizard." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP.BAL/CFEBAL/CFEBAL.cs", "symbol": "InsertCFEDepartmentApprovals", "note": "Calls USP_INSCFEDEPARTMENTAPPROVALS. Delete path is USP_DELETECFEDEPARTMENTAPPROVALS." },
+        { "projectKey": "TTAP", "path": "TTAP/Classfiles/DepartmentApprovalSystem.Local.cs", "symbol": "DepartmentApprovalSystem", "note": "SOAP client to TS-iPASS. TTAP does not own the router." }
+      ]
+    },
+    {
+      "key": "payments",
+      "name": "Payment gateway",
+      "commonality": "partial",
+      "keywords": ["payment gateway", "fee payment", "razorpay", "cashfree"],
+      "sources": [
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP/User/Payments/RazorpayApiPayment.aspx.cs", "symbol": "RazorpayApiPayment", "note": "Razorpay order creation. Keys must not be copied." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/PaymentService/PaymentService.API/Controllers/S2SController.cs", "symbol": "S2SController", "note": "Union/Cashfree webhooks PAYMENT_SUCCESS_WEBHOOK, PAYMENT_FAILED_WEBHOOK, PAYMENT_USER_DROPPED_WEBHOOK." },
+        { "projectKey": "TTAP", "path": "TTAP/Web References/APTONLINEPGSERVICE", "symbol": "APTONLINEPGSERVICE", "note": "APOnline payment SOAP reference." },
+        { "projectKey": "TGIPASS", "path": "src/Modules/Payments", "symbol": "Payments module", "note": "Gateway route /api/payments. Fee maths remain in procedures." }
+      ]
+    },
+    {
+      "key": "documents",
+      "name": "Document management",
+      "commonality": "common",
+      "keywords": ["document upload", "enclosure", "attachment"],
+      "sources": [
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/UPSWSWebAPI/UPSWS.API/Controllers/AttachmentController.cs", "symbol": "AttachmentController", "note": "Attachment API. DocumentService solution contains an API project only." },
+        { "projectKey": "TTAP", "path": "TTAP/Classfiles/ClsFileUpload.cs", "symbol": "IncentiveFileUploading", "note": "S3 upload. Do not copy bucket paths or citizen files." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP/User/Services/SRVCUploadEnclosures.aspx", "symbol": "SRVCUploadEnclosures", "note": "Web Forms enclosure page." }
+      ]
+    },
+    {
+      "key": "incentives",
+      "name": "Incentives and subsidies",
+      "commonality": "partial",
+      "keywords": ["incentive", "subsidy"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/Incentives", "symbol": "Incentives module", "note": "Gateway route /api/incentives." },
+        { "projectKey": "NIVESH_MITRA", "path": "UPSWSEAPPLICATION/Areas/Entrepreneur/Controllers/IncentiveController.cs", "symbol": "IncentiveController", "note": "One of several incentive controllers, including Invest UP and MSME." },
+        { "projectKey": "TTAP", "path": "TTAP/UI/Pages/frmNewIncentive.aspx", "symbol": "frmNewIncentive", "note": "TTAP is primarily an incentive portal and calls TS-iPASS for departmental approval." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP.BAL/INCBAL", "symbol": "INCBAL", "note": "Incentive BAL. Rules were not compared with TTAP." }
+      ]
+    },
+    {
+      "key": "grievance-helpdesk",
+      "name": "Grievance and helpdesk",
+      "commonality": "partial",
+      "keywords": ["grievance", "helpdesk", "help desk"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/Grievance", "symbol": "Grievance module", "note": "Gateway route /api/grievance." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/GrvFeedbackService", "symbol": "GrvFeedback", "note": "Separate from HelpDeskService." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP/User/Grievance", "symbol": "Grievance pages", "note": "Web Forms grievance area. HelpDesk is a sibling folder." }
+      ]
+    },
+    {
+      "key": "inspection",
+      "name": "Inspection",
+      "commonality": "partial",
+      "keywords": ["inspection"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/Inspections", "symbol": "Inspections module", "note": "Gateway route /api/inspections." },
+        { "projectKey": "TGINDUSTRIES", "path": "Department/CoalInspectionReportUpload.aspx", "symbol": "CoalInspectionReportUpload", "note": "Industries department coal inspection, not the investor SWS." },
+        { "projectKey": "TTAP", "path": "TTAP/UI/Pages/HeadOfficeInspectionReport.aspx.cs", "symbol": "HeadOfficeInspectionReport", "note": "Incentive inspection report." }
+      ]
+    },
+    {
+      "key": "nsws",
+      "name": "National Single Window",
+      "commonality": "partial",
+      "keywords": ["nsws", "national single window"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Web/TSIPASS_V1/App_Code/Common/Cls_nswswebapiafterpayment.cs", "symbol": "Cls_nswswebapiafterpayment", "note": "NSWS redirect and response logging. Secrets are in app settings and must not be copied." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/NSWSService/NSWS.API/Controllers/NSWSController.cs", "symbol": "PostNSWSUserRegistration", "note": "Inserts the NSWS user and pulls CAF." },
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaAPI/Controllers/NSWSController.cs", "symbol": "NSWSController", "note": "Route api/NSWS with Authorize." }
+      ]
+    },
+    {
+      "key": "road-cutting",
+      "name": "Road cutting permission",
+      "commonality": "state-specific",
+      "keywords": ["road cutting", "roadcutting"],
+      "sources": [
+        { "projectKey": "MEGHALAYA", "path": "MeghalayaUIP/Scripts/RoadCutting_DeptFlow_Procedures.sql", "symbol": "USP_ROADCUTTING", "note": "Checked-in procedure scripts for a Meghalaya PWD/SDO flow. Do not generalise." }
+      ]
+    },
+    {
+      "key": "notifications",
+      "name": "Notifications",
+      "commonality": "common",
+      "keywords": ["sms", "notification", "email the investor"],
+      "sources": [
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/SMSService", "symbol": "SmsController", "note": "SMS microservice." },
+        { "projectKey": "TTAP", "path": "TTAP/Web References/APTONLINESMSGATEWAY", "symbol": "APTONLINESMSGATEWAY", "note": "APOnline SMS SOAP reference." },
+        { "projectKey": "TGIPASS", "path": "src/BuildingBlocks/TGiPASS.Notifications", "symbol": "TGiPASS.Notifications", "note": "Notification building block for the .NET 10 facade." }
+      ]
+    },
+    {
+      "key": "mis-reporting",
+      "name": "MIS and reporting",
+      "commonality": "common",
+      "keywords": ["dashboard", "mis", "report"],
+      "sources": [
+        { "projectKey": "TGIPASS", "path": "src/Modules/Reports", "symbol": "Reports module", "note": "Gateway route /api/reports." },
+        { "projectKey": "NIVESH_MITRA", "path": "Microservices/ReportsService", "symbol": "ReportsController", "note": "Reports microservice plus MVC report views." },
+        { "projectKey": "TGINDUSTRIES", "path": "Department/RptSTATUSOFPRESCRUTINYDEPARTMENTWISENew.aspx", "symbol": "RptSTATUSOFPRESCRUTINYDEPARTMENTWISENew", "note": "Department scrutiny report. Not a shared MIS schema." }
+      ]
+    }
+  ]
+}

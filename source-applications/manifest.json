@@ -1,0 +1,58 @@
+{
+  "projects": [
+    {
+      "key": "TGIPASS",
+      "state": "Telangana",
+      "displayName": "TG-iPASS",
+      "rootPath": "D:\\TGIPASSV1",
+      "gitCommit": "37d55f5",
+      "branch": "Development/modern-dev",
+      "readOnly": true
+    },
+    {
+      "key": "NIVESH_MITRA",
+      "state": "Uttar Pradesh",
+      "displayName": "Nivesh Mitra API",
+      "rootPath": "D:\\UPSWSAPI",
+      "gitCommit": "09b41dd4",
+      "branch": "Sai_Krishna",
+      "readOnly": true
+    },
+    {
+      "key": "NIVESH_MITRA_WEB",
+      "state": "Uttar Pradesh",
+      "displayName": "Nivesh Mitra web",
+      "rootPath": "D:\\TGIPASS\\UPSWS3.0",
+      "gitCommit": "23e82e050",
+      "branch": "Development",
+      "readOnly": true
+    },
+    {
+      "key": "MEGHALAYA",
+      "state": "Meghalaya",
+      "displayName": "Invest Meghalaya",
+      "rootPath": "D:\\MIPA",
+      "gitCommit": "89e29a54",
+      "branch": "master",
+      "readOnly": true
+    },
+    {
+      "key": "TTAP",
+      "state": "Telangana",
+      "displayName": "TTAP incentives",
+      "rootPath": "D:\\TTAPV1",
+      "gitCommit": "45d456f",
+      "branch": "main",
+      "readOnly": true
+    },
+    {
+      "key": "TGINDUSTRIES",
+      "state": "Telangana",
+      "displayName": "Industries department portal",
+      "rootPath": "D:\\TGIndustries",
+      "gitCommit": "39d0865",
+      "branch": "Development",
+      "readOnly": true
+    }
+  ]
+}

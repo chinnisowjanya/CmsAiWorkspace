@@ -1,0 +1,25 @@
+name: factory-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore, build, and test
+        run: |
+          dotnet restore execution-plane/EodbFactory.slnx
+          dotnet build execution-plane/EodbFactory.slnx --no-restore
+          dotnet test execution-plane/EodbFactory.slnx --no-build
+      - name: Reject committed environment files
+        run: |
+          if [ -f .env ]; then
+            echo ".env must not be committed."
+            exit 1
+          fi
