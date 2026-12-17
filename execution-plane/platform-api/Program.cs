@@ -1,5 +1,7 @@
 using System.Globalization;
 using EodbFactory.Agents;
+using EodbFactory.AiEngineering;
+using EodbFactory.IntegrationEngineering;
 using EodbFactory.Api;
 using EodbFactory.DocumentIntelligence;
 using EodbFactory.Domain;
@@ -12,6 +14,9 @@ using EodbFactory.Mcp;
 using EodbFactory.Orchestration;
 using EodbFactory.Requirements;
 using EodbFactory.SourceIntelligence;
+using EodbFactory.TechnologyPacks;
+using EodbFactory.Validation;
+using AgentDefinition = EodbFactory.Domain.AgentDefinition;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using OpenTelemetry.Trace;
@@ -53,6 +58,22 @@ if (!declaredCatalog.Equals(Path.GetFullPath(moduleCatalogPath), StringCompariso
 }
 
 builder.Services.AddSingleton<IDomainPackRegistry>(domainPacks);
+var technologyPackDirectory = FactoryPaths.Combine(builder.Configuration["Factory:TechnologyPackPath"], "technology-packs");
+var technologyPacks = TechnologyPackLoader.LoadDirectory(technologyPackDirectory, FactoryPaths.Root);
+_ = technologyPacks.Require(DotNetTechnologyPack.TechnologyId, DotNetTechnologyPack.Version);
+builder.Services.AddSingleton<ITechnologyPackRegistry>(technologyPacks);
+builder.Services.AddSingleton<ITechnologyCompatibilityService, TechnologyCompatibilityService>();
+builder.Services.AddSingleton<IIntegrationCapabilityRegistry, IntegrationCapabilityRegistry>();
+builder.Services.AddSingleton<IIntegrationRequirementDiscoverer, IntegrationRequirementDiscoverer>();
+builder.Services.AddSingleton<IIntegrationPlanner, IntegrationPlanner>();
+builder.Services.AddSingleton<IIntegrationGenerator, IntegrationGenerator>();
+builder.Services.AddSingleton<IIntegrationValidator, IntegrationValidator>();
+builder.Services.AddSingleton<IArchitecturePlanner>(sp => new ArchitecturePlanner(
+    sp.GetRequiredService<ITechnologyPackRegistry>(),
+    sp.GetRequiredService<IDomainPackRegistry>(),
+    sp.GetRequiredService<ITechnologyCompatibilityService>(),
+    sp.GetRequiredService<IIntegrationPlanner>()));
+builder.Services.AddSingleton<IValidationReporter, ValidationReporter>();
 builder.Services.AddSingleton(DiscoveryConfiguration.Read(builder.Configuration));
 var contextBudget = new ContextBudgetOptions();
 builder.Configuration.GetSection("Context").Bind(contextBudget);
@@ -74,12 +95,46 @@ builder.Services.AddScoped<IKnowledgeIngestion, KnowledgeIngestionService>();
 var generatedRoot = FactoryPaths.Combine(builder.Configuration["Factory:GeneratedProjectsPath"], "generated-projects");
 Directory.CreateDirectory(generatedRoot);
 builder.Services.AddScoped<IProjectGenerator>(_ => new ProjectGenerator(generatedRoot));
+builder.Services.AddScoped<IScaffoldGenerationAdmission, ScaffoldGenerationAdmission>();
+builder.Services.AddScoped<IGenericApplicationScaffoldGenerator, GenericDotNetScaffoldGenerator>();
+builder.Services.AddSingleton(new AiEngineeringOptions());
+builder.Services.AddSingleton<IAgentContractValidator, AgentContractValidator>();
+builder.Services.AddSingleton<IGenerationPlanBuilder, GenerationPlanBuilder>();
+builder.Services.AddSingleton<ICodeReviewService, CodeReviewService>();
+builder.Services.AddSingleton<ISelfCorrectionEngine, SelfCorrectionEngine>();
+builder.Services.AddSingleton<IEngineeringCollaborationService, EngineeringCollaborationService>();
+builder.Services.AddScoped<IModelRouter>(sp =>
+{
+    var ai = sp.GetRequiredService<Microsoft.Extensions.Options.IOptions<AiOptions>>().Value;
+    return new ModelRouter(ai.Provider, ai.OpenAI.Model, ai.Anthropic.Model);
+});
 builder.Services.AddHttpClient<OpenAiChatProvider>();
 builder.Services.AddHttpClient<AnthropicMessagesProvider>();
 builder.Services.AddSingleton<MockAIModelProvider>();
 builder.Services.AddSingleton<AiGate>();
 builder.Services.AddScoped<IAIModelProvider, ResilientModelProvider>();
-builder.Services.AddScoped<IAgentRuntime, AgentRuntime>();
+builder.Services.AddScoped<IAgentRuntime>(sp => new AgentRuntime(
+    sp.GetRequiredService<IReadOnlyList<AgentDefinition>>(),
+    sp.GetRequiredService<IFactoryStore>(),
+    sp.GetRequiredService<IRequirementPipeline>(),
+    sp.GetRequiredService<IKnowledgeSearch>(),
+    sp.GetRequiredService<IModuleCatalog>(),
+    sp.GetRequiredService<IProjectGenerator>(),
+    sp.GetRequiredService<IGenericApplicationScaffoldGenerator>(),
+    sp.GetRequiredService<IAIModelProvider>(),
+    sp.GetRequiredService<IDomainDiscoveryService>(),
+    sp.GetRequiredService<IContextAssembler>(),
+    sp.GetRequiredService<IKnowledgeIngestion>(),
+    sp.GetRequiredService<ITechnologyPackRegistry>(),
+    sp.GetRequiredService<ITechnologyCompatibilityService>(),
+    sp.GetRequiredService<IArchitecturePlanner>(),
+    sp.GetRequiredService<IValidationReporter>(),
+    sp.GetRequiredService<ICodeReviewService>(),
+    sp.GetRequiredService<ISelfCorrectionEngine>(),
+    sp.GetRequiredService<IGenerationPlanBuilder>(),
+    sp.GetRequiredService<AiEngineeringOptions>(),
+    generatedRoot,
+    sp.GetRequiredService<ContextBudgetOptions>()));
 builder.Services.AddSingleton<IOrchestrator, Orchestrator>();
 builder.Services.AddScoped<IMcpHost>(sp => new McpHost(
     sp.GetRequiredService<IKnowledgeSearch>(),
@@ -111,6 +166,11 @@ await using (var scope = app.Services.CreateAsyncScope())
     await RequirementClassificationSchema.ApplyAsync(database, CancellationToken.None);
     await DomainDiscoverySchema.ApplyAsync(database, CancellationToken.None);
     await KnowledgeChunkSchema.ApplyAsync(database, CancellationToken.None);
+    await ValidationApprovalSchema.ApplyAsync(database, CancellationToken.None);
+    await AiEngineeringSchema.ApplyAsync(database, CancellationToken.None);
+    await IntegrationEngineeringSchema.ApplyAsync(database, CancellationToken.None);
+    var ingestion = scope.ServiceProvider.GetRequiredService<IKnowledgeIngestion>();
+    await DomainPackKnowledgeSeeder.SeedAsync(ingestion, domainPacks, FactoryPaths.Root, CancellationToken.None);
 }
 
 app.UseExceptionHandler(handler => handler.Run(async context =>
@@ -191,7 +251,7 @@ public sealed class AgentCatalogHealthCheck : IHealthCheck
         var runtime = scope.ServiceProvider.GetRequiredService<IAgentRuntime>();
         var healthy = await runtime.HealthCheckAsync(cancellationToken);
         return healthy
-            ? HealthCheckResult.Healthy("15 agent definitions are loaded.")
+            ? HealthCheckResult.Healthy("16 agent definitions are loaded.")
             : HealthCheckResult.Unhealthy("Agent catalog does not contain 15 definitions.");
     }
 }

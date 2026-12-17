@@ -1,0 +1,56 @@
+{
+    "verificationStatus":  "curated",
+    "items":  [
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Customer Management",
+                      "id":  "customer-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Account Management",
+                      "id":  "account-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Transaction Management",
+                      "id":  "transaction-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Beneficiary Management",
+                      "id":  "beneficiary-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Loan Management",
+                      "id":  "loan-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "KYC Management",
+                      "id":  "kyc-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Payment Integration",
+                      "id":  "payment-integration"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Ledger and Reconciliation",
+                      "id":  "ledger-reconciliation"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Statement Management",
+                      "id":  "statement-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Compliance Management",
+                      "id":  "compliance-management"
+                  }
+              ],
+    "note":  "Catalogue capabilities are not implemented software capabilities."
+}

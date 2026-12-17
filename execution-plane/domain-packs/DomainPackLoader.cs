@@ -229,12 +229,6 @@ public static class DomainPackLoader
             throw new InvalidOperationException($"Domain pack manifest '{path}' has an invalid domain id '{file.DomainId}'.");
         }
 
-        if (!file.DomainId.Equals(EodbDomainPack.DomainId, StringComparison.Ordinal))
-        {
-            throw new InvalidOperationException(
-                $"Domain pack '{file.DomainId}' is not implemented. This host registers the eodb pack only, and it does not substitute eodb for '{file.DomainId}'.");
-        }
-
         DomainPackVersion version;
         try
         {
@@ -271,8 +265,19 @@ public static class DomainPackLoader
             throw new InvalidOperationException($"Domain pack manifest '{manifestPath}' is missing moduleCatalogPath.");
         }
 
-        var requiredLabels = new[] { "common-eodb", "state-specific", "department-specific", "new-functionality" };
-        if (file.Classifications.Count != requiredLabels.Length || requiredLabels.Any(label => !file.Classifications.Contains(label, StringComparer.Ordinal)))
+        var isEodb = file.DomainId.Equals(EodbDomainPack.DomainId, StringComparison.Ordinal);
+        if (isEodb)
+        {
+            var requiredLabels = new[] { "common-eodb", "state-specific", "department-specific", "new-functionality" };
+            if (file.Classifications.Count != requiredLabels.Length ||
+                requiredLabels.Any(label => !file.Classifications.Contains(label, StringComparer.Ordinal)))
+            {
+                throw new InvalidOperationException($"Domain pack manifest '{manifestPath}' has an invalid classifications list.");
+            }
+        }
+        else if (file.Classifications.Count == 0 ||
+                 file.Classifications.Any(string.IsNullOrWhiteSpace) ||
+                 file.Classifications.Distinct(StringComparer.Ordinal).Count() != file.Classifications.Count)
         {
             throw new InvalidOperationException($"Domain pack manifest '{manifestPath}' has an invalid classifications list.");
         }
@@ -288,7 +293,13 @@ public static class DomainPackLoader
             slices.Add(new DomainSlice { Id = slice.Id.Trim(), Status = status });
         }
 
-        if (!slices.Any(slice => slice.Id == "investor-application" && slice.Status == DomainSliceStatus.Implemented))
+        if (slices.Count == 0)
+        {
+            throw new InvalidOperationException($"Domain pack manifest '{manifestPath}' must list at least one slice.");
+        }
+
+        if (isEodb &&
+            !slices.Any(slice => slice.Id == "investor-application" && slice.Status == DomainSliceStatus.Implemented))
         {
             throw new InvalidOperationException($"Domain pack manifest '{manifestPath}' must list the implemented investor-application slice.");
         }
@@ -316,14 +327,14 @@ public static class DomainPackLoader
             sources.Add(Check(factoryRoot, note, "domain-note", manifestPath));
         }
 
+        foreach (var (path, kind) in OptionalCatalogue(file))
+        {
+            sources.Add(Check(factoryRoot, path, kind, manifestPath));
+        }
+
         if (!string.IsNullOrWhiteSpace(file.ReferenceManifestPath))
         {
             sources.Add(Check(factoryRoot, file.ReferenceManifestPath, "reference-manifest", manifestPath));
-        }
-
-        if (eodbCatalog.Modules.Count == 0)
-        {
-            throw new InvalidOperationException("The eodb module catalogue is empty.");
         }
 
         var manifest = new DomainPackManifest
@@ -344,10 +355,70 @@ public static class DomainPackLoader
             {
                 Id = rule.Id.Trim(),
                 Description = rule.Description.Trim()
-            }).ToList()
+            }).ToList(),
+            EntityCataloguePath = CleanPath(file.EntityCataloguePath),
+            ProcessCataloguePath = CleanPath(file.ProcessCataloguePath),
+            RuleCataloguePath = CleanPath(file.RuleCataloguePath),
+            CapabilityCataloguePath = CleanPath(file.CapabilityCataloguePath),
+            IntegrationCataloguePath = CleanPath(file.IntegrationCataloguePath),
+            ClassificationGuidancePath = CleanPath(file.ClassificationGuidancePath)
         };
-        return new EodbDomainPack(manifest, sources, eodbCatalog);
+
+        if (isEodb)
+        {
+            if (eodbCatalog.Modules.Count == 0)
+            {
+                throw new InvalidOperationException("The eodb module catalogue is empty.");
+            }
+
+            return new EodbDomainPack(manifest, sources, eodbCatalog);
+        }
+
+        var catalogPath = ResolveInside(factoryRoot, file.ModuleCatalogPath, manifestPath);
+        var catalog = DomainModuleCatalog.Load(catalogPath);
+        if (catalog.Modules.Count == 0)
+        {
+            throw new InvalidOperationException($"Domain pack '{file.DomainId}' module catalogue is empty.");
+        }
+
+        return new GenericDomainPack(manifest, sources, catalog);
     }
+
+    private static IEnumerable<(string Path, string Kind)> OptionalCatalogue(ManifestFile file)
+    {
+        if (!string.IsNullOrWhiteSpace(file.EntityCataloguePath))
+        {
+            yield return (file.EntityCataloguePath, "entity-catalogue");
+        }
+
+        if (!string.IsNullOrWhiteSpace(file.ProcessCataloguePath))
+        {
+            yield return (file.ProcessCataloguePath, "process-catalogue");
+        }
+
+        if (!string.IsNullOrWhiteSpace(file.RuleCataloguePath))
+        {
+            yield return (file.RuleCataloguePath, "rule-catalogue");
+        }
+
+        if (!string.IsNullOrWhiteSpace(file.CapabilityCataloguePath))
+        {
+            yield return (file.CapabilityCataloguePath, "capability-catalogue");
+        }
+
+        if (!string.IsNullOrWhiteSpace(file.IntegrationCataloguePath))
+        {
+            yield return (file.IntegrationCataloguePath, "integration-catalogue");
+        }
+
+        if (!string.IsNullOrWhiteSpace(file.ClassificationGuidancePath))
+        {
+            yield return (file.ClassificationGuidancePath, "classification-guidance");
+        }
+    }
+
+    private static string? CleanPath(string? path) =>
+        string.IsNullOrWhiteSpace(path) ? null : path.Trim().Replace('\\', '/');
 
     private static DomainKnowledgeSource Check(string factoryRoot, string relative, string kind, string manifestPath)
     {
@@ -426,6 +497,12 @@ public static class DomainPackLoader
         public string ModuleCatalogPath { get; set; } = "";
         public List<string> DomainNotePaths { get; set; } = [];
         public string? ReferenceManifestPath { get; set; }
+        public string? EntityCataloguePath { get; set; }
+        public string? ProcessCataloguePath { get; set; }
+        public string? RuleCataloguePath { get; set; }
+        public string? CapabilityCataloguePath { get; set; }
+        public string? IntegrationCataloguePath { get; set; }
+        public string? ClassificationGuidancePath { get; set; }
         public List<string> Classifications { get; set; } = [];
         public List<SliceFile> Slices { get; set; } = [];
         public List<string> ForbiddenGeneratedNames { get; set; } = [];

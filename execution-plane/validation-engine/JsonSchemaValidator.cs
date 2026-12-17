@@ -68,6 +68,37 @@ public static class SqlSafety
 
 public static class SecretScan
 {
+    public static IReadOnlyList<string> ScanText(string text)
+    {
+        var hits = new List<string>();
+        if (string.IsNullOrEmpty(text))
+        {
+            return hits;
+        }
+
+        if (text.Contains("AccountKey", StringComparison.OrdinalIgnoreCase))
+        {
+            hits.Add("AccountKey");
+        }
+
+        if (text.Contains("JwtSecret", StringComparison.OrdinalIgnoreCase))
+        {
+            hits.Add("JwtSecret");
+        }
+
+        if (text.Contains("User ID=", StringComparison.OrdinalIgnoreCase))
+        {
+            hits.Add("User ID=");
+        }
+
+        if (text.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+        {
+            hits.Add("Password=");
+        }
+
+        return hits;
+    }
+
     public static IReadOnlyList<string> ScanDirectory(string root)
     {
         var hits = new List<string>();
@@ -78,7 +109,9 @@ public static class SecretScan
 
         foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
         {
-            if (file.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
+            if (file.Contains($"{Path.DirectorySeparatorChar}.git{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                file.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase) ||
+                file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
@@ -90,10 +123,7 @@ public static class SecretScan
             }
 
             var text = File.ReadAllText(file);
-            if (text.Contains("AccountKey", StringComparison.OrdinalIgnoreCase) ||
-                text.Contains("JwtSecret", StringComparison.OrdinalIgnoreCase) ||
-                text.Contains("User ID=", StringComparison.OrdinalIgnoreCase) ||
-                text.Contains("Password=", StringComparison.OrdinalIgnoreCase))
+            if (ScanText(text).Count > 0)
             {
                 hits.Add(Path.GetRelativePath(root, file));
             }

@@ -1,0 +1,105 @@
+{
+    "domainId":  "healthcare",
+    "version":  "1.0.0",
+    "maturity":  "draft",
+    "displayName":  "Healthcare Domain Pack",
+    "description":  "Draft Healthcare Domain Pack domain pack. Catalogue content is curated or illustrative. No business generation capability is implemented.",
+    "glossaryPaths":  [
+                          "domains/healthcare/glossary.md"
+                      ],
+    "moduleCatalogPath":  "knowledge-base/healthcare-module-catalog.json",
+    "domainNotePaths":  [
+                            "domains/healthcare/classification-guidance.md"
+                        ],
+    "entityCataloguePath":  "domains/healthcare/entities.json",
+    "processCataloguePath":  "domains/healthcare/processes.json",
+    "ruleCataloguePath":  "domains/healthcare/rules.json",
+    "capabilityCataloguePath":  "domains/healthcare/capabilities.json",
+    "integrationCataloguePath":  "domains/healthcare/integrations.json",
+    "classificationGuidancePath":  "domains/healthcare/classification-guidance.md",
+    "classifications":  [
+                            "common-clinical",
+                            "facility-specific",
+                            "regulatory-specific",
+                            "new-functionality"
+                        ],
+    "slices":  [
+                   {
+                       "id":  "modular-monolith-scaffold",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "patient-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "appointment-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "clinical-encounter-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "medical-records",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "prescription-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "laboratory-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "admission-discharge",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "insurance-claims",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "consent-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "hospital-administration",
+                       "status":  "unimplemented"
+                   }
+               ],
+    "forbiddenGeneratedNames":  [
+                                    "TG-iPASS",
+                                    "Nivesh Mitra",
+                                    "Meghalaya",
+                                    "TTAP",
+                                    "TG Industries"
+                                ],
+    "validationRules":  [
+                            {
+                                "id":  "no-invented-policy",
+                                "description":  "Do not invent rates, clinical protocols, tax rules, or approval limits."
+                            },
+                            {
+                                "id":  "catalogue-not-generation",
+                                "description":  "Catalogue capabilities are not implemented generation capabilities."
+                            },
+                            {
+                                "id":  "forbidden-reference-names",
+                                "description":  "Generated output must not reference TG-iPASS, Nivesh Mitra, Meghalaya, TTAP, or TG Industries."
+                            },
+                            {
+                                "id":  "provenance-honesty",
+                                "description":  "Illustrative and unresolved content must not be treated as verified requirements."
+                            },
+                            {
+                                "id":  "no-clinical-decision-support",
+                                "description":  "Do not generate diagnosis rules, dosage logic, or treatment protocols. Administrative workflows are distinct from clinical decision making."
+                            },
+                            {
+                                "id":  "not-clinically-validated",
+                                "description":  "Generated healthcare scaffolds are not clinically validated software."
+                            }
+                        ]
+}

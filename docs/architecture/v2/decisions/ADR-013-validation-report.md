@@ -1,7 +1,7 @@
 # ADR-013 — Validation report
 
-Status: **approved, not implemented**. There is no `ValidationResult` table or stage report. See [ADR-014](ADR-014-phase-1-domain-pack-foundation.md).
-Date: 16 December 2026.
+Status: **accepted and implemented** in Phase 7. See [ADR-020](ADR-020-universal-generation-pipeline.md).
+Date: 16 December 2026. Implemented: 17 December 2026.
 
 ## Current decision
 

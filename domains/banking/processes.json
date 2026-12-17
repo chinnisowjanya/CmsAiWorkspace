@@ -1,0 +1,294 @@
+{
+    "items":  [
+                  {
+                      "entities":  [
+                                       "Customer",
+                                       "KycRecord"
+                                   ],
+                      "id":  "BP-BANK-01",
+                      "purpose":  "Customer onboarding",
+                      "unresolved":  [
+                                         "Which KYC documents are mandatory?"
+                                     ],
+                      "outputs":  [
+                                      "Customer record"
+                                  ],
+                      "stages":  [
+                                     "Capture",
+                                     "Review",
+                                     "Activate"
+                                 ],
+                      "integrations":  [
+                                           "Identity provider"
+                                       ],
+                      "inputs":  [
+                                     "Identity evidence"
+                                 ],
+                      "actors":  [
+                                     "Customer",
+                                     "Bank staff"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Account",
+                                       "AccountType"
+                                   ],
+                      "id":  "BP-BANK-02",
+                      "purpose":  "Account opening",
+                      "unresolved":  [
+                                         "Product eligibility rules?"
+                                     ],
+                      "outputs":  [
+                                      "Account"
+                                  ],
+                      "stages":  [
+                                     "Request",
+                                     "Validate",
+                                     "Open"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Customer id",
+                                     "Account type"
+                                 ],
+                      "actors":  [
+                                     "Customer",
+                                     "Bank staff"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "KycRecord",
+                                       "Customer"
+                                   ],
+                      "id":  "BP-BANK-03",
+                      "purpose":  "KYC verification",
+                      "unresolved":  [
+                                         "Regulatory checklist is unresolved."
+                                     ],
+                      "outputs":  [
+                                      "Verification status"
+                                  ],
+                      "stages":  [
+                                     "Collect",
+                                     "Verify",
+                                     "Record"
+                                 ],
+                      "integrations":  [
+                                           "KYC vendor"
+                                       ],
+                      "inputs":  [
+                                     "KycRecord"
+                                 ],
+                      "actors":  [
+                                     "Compliance officer"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Transaction",
+                                       "Account",
+                                       "Beneficiary"
+                                   ],
+                      "id":  "BP-BANK-04",
+                      "purpose":  "Fund transfer",
+                      "unresolved":  [
+                                         "Authorization limits?"
+                                     ],
+                      "outputs":  [
+                                      "Transaction"
+                                  ],
+                      "stages":  [
+                                     "Initiate",
+                                     "Authorize",
+                                     "Post"
+                                 ],
+                      "integrations":  [
+                                           "Payment rail"
+                                       ],
+                      "inputs":  [
+                                     "Source account",
+                                     "Beneficiary",
+                                     "Amount"
+                                 ],
+                      "actors":  [
+                                     "Customer"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Beneficiary"
+                                   ],
+                      "id":  "BP-BANK-05",
+                      "purpose":  "Beneficiary registration",
+                      "unresolved":  [
+                                         "Cooling period?"
+                                     ],
+                      "outputs":  [
+                                      "Beneficiary"
+                                  ],
+                      "stages":  [
+                                     "Capture",
+                                     "Confirm",
+                                     "Activate"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Beneficiary details"
+                                 ],
+                      "actors":  [
+                                     "Customer"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "LoanApplication",
+                                       "Customer"
+                                   ],
+                      "id":  "BP-BANK-06",
+                      "purpose":  "Loan application",
+                      "unresolved":  [
+                                         "Eligibility policy?"
+                                     ],
+                      "outputs":  [
+                                      "LoanApplication"
+                                  ],
+                      "stages":  [
+                                     "Apply",
+                                     "Assess",
+                                     "Decide"
+                                 ],
+                      "integrations":  [
+                                           "Credit bureau"
+                                       ],
+                      "inputs":  [
+                                     "Application data"
+                                 ],
+                      "actors":  [
+                                     "Customer",
+                                     "Loan officer"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Loan",
+                                       "LoanApplication"
+                                   ],
+                      "id":  "BP-BANK-07",
+                      "purpose":  "Loan approval",
+                      "unresolved":  [
+                                         "Approval threshold?"
+                                     ],
+                      "outputs":  [
+                                      "Loan"
+                                  ],
+                      "stages":  [
+                                     "Review",
+                                     "Approve",
+                                     "Disburse"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "LoanApplication"
+                                 ],
+                      "actors":  [
+                                     "Credit committee"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Repayment",
+                                       "Loan"
+                                   ],
+                      "id":  "BP-BANK-08",
+                      "purpose":  "Loan repayment",
+                      "unresolved":  [
+                                         "Interest calculation policy?"
+                                     ],
+                      "outputs":  [
+                                      "Repayment"
+                                  ],
+                      "stages":  [
+                                     "Schedule",
+                                     "Collect",
+                                     "Post"
+                                 ],
+                      "integrations":  [
+                                           "Payment rail"
+                                       ],
+                      "inputs":  [
+                                     "Loan",
+                                     "Payment"
+                                 ],
+                      "actors":  [
+                                     "Customer"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "AccountStatement",
+                                       "Transaction"
+                                   ],
+                      "id":  "BP-BANK-09",
+                      "purpose":  "Account statement generation",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "AccountStatement"
+                                  ],
+                      "stages":  [
+                                     "Select",
+                                     "Assemble",
+                                     "Deliver"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Account",
+                                     "Period"
+                                 ],
+                      "actors":  [
+                                     "Customer",
+                                     "System"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Transaction"
+                                   ],
+                      "id":  "BP-BANK-10",
+                      "purpose":  "Transaction reconciliation",
+                      "unresolved":  [
+                                         "Matching rules?"
+                                     ],
+                      "outputs":  [
+                                      "Reconciliation report"
+                                  ],
+                      "stages":  [
+                                     "Match",
+                                     "Exception",
+                                     "Close"
+                                 ],
+                      "integrations":  [
+                                           "Ledger"
+                                       ],
+                      "inputs":  [
+                                     "Transactions",
+                                     "External ledger"
+                                 ],
+                      "actors":  [
+                                     "Operations"
+                                 ]
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

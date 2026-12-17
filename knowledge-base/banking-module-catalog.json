@@ -1,0 +1,111 @@
+{
+    "modules":  [
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated process catalogue entry. Not a verified bank policy.",
+                                            "symbol":  "customer-onboarding",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "customer-management",
+                        "name":  "Customer Management",
+                        "keywords":  [
+                                         "customer onboarding",
+                                         "customer management",
+                                         "kyc verification"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated process catalogue entry.",
+                                            "symbol":  "account-opening",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "account-management",
+                        "name":  "Account Management",
+                        "keywords":  [
+                                         "account opening",
+                                         "savings account",
+                                         "current account"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated process catalogue entry.",
+                                            "symbol":  "fund-transfer",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "transaction-management",
+                        "name":  "Transaction Management",
+                        "keywords":  [
+                                         "fund transfer",
+                                         "deposit",
+                                         "withdrawal",
+                                         "transaction"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated process catalogue entry.",
+                                            "symbol":  "loan-application",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "loan-management",
+                        "name":  "Loan Management",
+                        "keywords":  [
+                                         "loan application",
+                                         "loan repayment",
+                                         "loan management"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "beneficiary-registration",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "beneficiary-management",
+                        "name":  "Beneficiary Management",
+                        "keywords":  [
+                                         "beneficiary registration",
+                                         "beneficiary"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/banking/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "account-statement",
+                                            "projectKey":  "BANKING-PACK"
+                                        }
+                                    ],
+                        "key":  "statement-management",
+                        "name":  "Statement Management",
+                        "keywords":  [
+                                         "account statement",
+                                         "reconciliation"
+                                     ],
+                        "commonality":  "common"
+                    }
+                ]
+}

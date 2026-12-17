@@ -7,12 +7,18 @@ public sealed class KnowledgeIngestionService : IKnowledgeIngestion
     private readonly IFactoryStore _store;
     private readonly IDocumentIntelligence _documents;
     private readonly IDomainPackRegistry _packs;
+    private readonly ITechnologyPackRegistry _technologies;
 
-    public KnowledgeIngestionService(IFactoryStore store, IDocumentIntelligence documents, IDomainPackRegistry packs)
+    public KnowledgeIngestionService(
+        IFactoryStore store,
+        IDocumentIntelligence documents,
+        IDomainPackRegistry packs,
+        ITechnologyPackRegistry technologies)
     {
         _store = store;
         _documents = documents;
         _packs = packs;
+        _technologies = technologies;
     }
 
     public async Task<KnowledgeRegistration> RegisterAsync(KnowledgeRegistrationRequest request, CancellationToken cancellationToken)
@@ -70,7 +76,11 @@ public sealed class KnowledgeIngestionService : IKnowledgeIngestion
         else
         {
             technologyId = RequireTechnologyId(request.TechnologyId);
-            technologyVersion = Clean(request.TechnologyVersion);
+            technologyVersion = Clean(request.TechnologyVersion) ?? throw new ArgumentException("Technology knowledge requires a technology pack version.");
+            var technology = _technologies.Find(technologyId, technologyVersion)
+                ?? throw new ArgumentException("That technology pack is not registered.");
+            technologyId = technology.Manifest.TechnologyId;
+            technologyVersion = technology.Manifest.Version;
             sourceType ??= "technology";
         }
 

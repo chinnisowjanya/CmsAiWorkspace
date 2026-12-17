@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text.Json;
 using EodbFactory.Domain;
+using EodbFactory.DomainDiscovery;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EodbFactory.Orchestration;
@@ -52,40 +53,112 @@ public sealed class WorkflowStep
 public static class WorkflowCatalog
 {
     public const string RequirementToProject = "requirement-to-project";
+    public const string UniversalDocumentToProject = "universal-document-to-project";
 
     public static IReadOnlyList<WorkflowStep> Get(string name)
     {
-        if (!name.Equals(RequirementToProject, StringComparison.OrdinalIgnoreCase))
+        if (name.Equals(RequirementToProject, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException($"Workflow '{name}' is not registered.");
+            return RequirementToProjectSteps();
         }
 
-        return
-        [
-            new() { AgentId = "requirement-extraction" },
-            new() { AgentId = "business-analyst", DependsOn = ["requirement-extraction"] },
-            new() { AgentId = "domain-intelligence", DependsOn = ["requirement-extraction"] },
-            new() { AgentId = "source-discovery", DependsOn = ["business-analyst"] },
-            new() { AgentId = "reusable-module", DependsOn = ["domain-intelligence", "source-discovery"] },
-            new() { AgentId = "solution-architect", DependsOn = ["reusable-module"], ApprovalAfter = true, OwnershipPrefix = "blueprint" },
-            new() { AgentId = "database-architect", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/database" },
-            new() { AgentId = "backend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/backend" },
-            new() { AgentId = "frontend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/frontend" },
-            new() { AgentId = "api-integration", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/api" },
-            new() { AgentId = "workflow-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/workflow" },
-            new() { AgentId = "documentation", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/docs" },
-            new()
-            {
-                AgentId = "platform.project-generator",
-                DependsOn = ["database-architect", "backend-developer", "frontend-developer", "api-integration", "workflow-developer", "documentation"],
-                OwnershipPrefix = "generated-projects",
-                SystemStep = true
-            },
-            new() { AgentId = "qa-testing", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/tests" },
-            new() { AgentId = "security-review", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/security" },
-            new() { AgentId = "devops", DependsOn = ["qa-testing", "security-review"], OwnershipPrefix = "generated-projects/deploy" }
-        ];
+        if (name.Equals(UniversalDocumentToProject, StringComparison.OrdinalIgnoreCase))
+        {
+            return UniversalDocumentToProjectSteps();
+        }
+
+        throw new InvalidOperationException($"Workflow '{name}' is not registered.");
     }
+
+    private static IReadOnlyList<WorkflowStep> RequirementToProjectSteps() =>
+    [
+        new() { AgentId = "requirement-extraction" },
+        new() { AgentId = "business-analyst", DependsOn = ["requirement-extraction"] },
+        new() { AgentId = "domain-intelligence", DependsOn = ["requirement-extraction"] },
+        new() { AgentId = "source-discovery", DependsOn = ["business-analyst"] },
+        new() { AgentId = "reusable-module", DependsOn = ["domain-intelligence", "source-discovery"] },
+        new() { AgentId = "solution-architect", DependsOn = ["reusable-module"], ApprovalAfter = true, OwnershipPrefix = "blueprint" },
+        new() { AgentId = "database-architect", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/database" },
+        new() { AgentId = "backend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/backend" },
+        new() { AgentId = "frontend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/frontend" },
+        new() { AgentId = "api-integration", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/api" },
+        new() { AgentId = "workflow-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/workflow" },
+        new() { AgentId = "documentation", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/docs" },
+        new()
+        {
+            AgentId = "platform.project-generator",
+            DependsOn = ["database-architect", "backend-developer", "frontend-developer", "api-integration", "workflow-developer", "documentation"],
+            OwnershipPrefix = "generated-projects",
+            SystemStep = true
+        },
+        new() { AgentId = "qa-testing", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/tests" },
+        new() { AgentId = "security-review", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/security" },
+        new() { AgentId = "devops", DependsOn = ["qa-testing", "security-review"], OwnershipPrefix = "generated-projects/deploy" }
+    ];
+
+    private static IReadOnlyList<WorkflowStep> UniversalDocumentToProjectSteps() =>
+    [
+        new() { AgentId = "requirement-extraction" },
+        new() { AgentId = "domain-discovery", DependsOn = ["requirement-extraction"] },
+        new() { AgentId = "business-analyst", DependsOn = ["requirement-extraction", "domain-discovery"], ApprovalAfter = true },
+        new() { AgentId = "domain-intelligence", DependsOn = ["domain-discovery", "business-analyst"] },
+        new() { AgentId = "source-discovery", DependsOn = ["business-analyst"] },
+        new() { AgentId = "reusable-module", DependsOn = ["domain-intelligence", "source-discovery"] },
+        new() { AgentId = "solution-architect", DependsOn = ["reusable-module"], ApprovalAfter = true, OwnershipPrefix = "blueprint" },
+        new() { AgentId = "database-architect", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/database" },
+        new() { AgentId = "backend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/backend" },
+        new() { AgentId = "frontend-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/frontend" },
+        new() { AgentId = "api-integration", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/api" },
+        new() { AgentId = "workflow-developer", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/workflow" },
+        new() { AgentId = "documentation", DependsOn = ["solution-architect"], OwnershipPrefix = "spec/docs" },
+        new()
+        {
+            AgentId = "platform.generation-approval",
+            DependsOn = ["database-architect", "backend-developer", "frontend-developer", "api-integration", "workflow-developer", "documentation"],
+            ApprovalAfter = true,
+            OwnershipPrefix = "generated-projects/write",
+            SystemStep = true
+        },
+        new()
+        {
+            AgentId = "platform.project-generator",
+            DependsOn = ["platform.generation-approval"],
+            OwnershipPrefix = "generated-projects",
+            SystemStep = true
+        },
+        new()
+        {
+            AgentId = "platform.code-review",
+            DependsOn = ["platform.project-generator"],
+            OwnershipPrefix = "generated-projects/review",
+            SystemStep = true
+        },
+        new() { AgentId = "qa-testing", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/tests" },
+        new() { AgentId = "security-review", DependsOn = ["platform.project-generator"], OwnershipPrefix = "generated-projects/security" },
+        new()
+        {
+            AgentId = "platform.build-validate",
+            DependsOn = ["platform.code-review", "qa-testing", "security-review"],
+            OwnershipPrefix = "generated-projects/build",
+            SystemStep = true
+        },
+        new()
+        {
+            AgentId = "platform.self-correction",
+            DependsOn = ["platform.build-validate"],
+            OwnershipPrefix = "generated-projects/correction",
+            SystemStep = true
+        },
+        new() { AgentId = "devops", DependsOn = ["platform.self-correction"], OwnershipPrefix = "generated-projects/deploy" },
+        new()
+        {
+            AgentId = "platform.acceptance",
+            DependsOn = ["devops"],
+            ApprovalAfter = true,
+            OwnershipPrefix = "validation",
+            SystemStep = true
+        }
+    ];
 }
 
 public sealed class Orchestrator : IOrchestrator
@@ -153,17 +226,44 @@ public sealed class Orchestrator : IOrchestrator
             throw new InvalidOperationException("Task is not waiting for approval.");
         }
 
-        var gate = _locks.GetOrAdd(task.RunId, _ => new SemaphoreSlim(1, 1));
-        await gate.WaitAsync(cancellationToken);
+        var runGate = _locks.GetOrAdd(task.RunId, _ => new SemaphoreSlim(1, 1));
+        await runGate.WaitAsync(cancellationToken);
         try
         {
             task = await store.GetTaskAsync(taskId, cancellationToken) ?? task;
+            if (task.State != TaskState.WaitingForApproval)
+            {
+                throw new InvalidOperationException("Task is not waiting for approval.");
+            }
+
+            var run = await store.GetRunAsync(task.RunId, cancellationToken)
+                ?? throw new InvalidOperationException("Run was not found.");
+            var approvalGate = GateFor(task.AgentId);
+            var artifactVersion = await ArtifactVersionForAsync(store, run, task.AgentId, cancellationToken);
+
+            if (task.AgentId == "domain-discovery")
+            {
+                await ConfirmDomainFromTaskAsync(scope.ServiceProvider, run.ProjectId, task, approver.Trim(), comment, cancellationToken);
+            }
+            else if (task.AgentId == "platform.generation-approval")
+            {
+                var blueprint = await store.GetBlueprintAsync(run.ProjectId, cancellationToken)
+                    ?? throw new InvalidOperationException("Blueprint is missing.");
+                if (!blueprint.Approved)
+                {
+                    throw new InvalidOperationException("Write approval requires an approved architecture blueprint.");
+                }
+            }
+            else if (task.AgentId == "platform.acceptance")
+            {
+                await EnsureAcceptanceAllowedAsync(store, run, comment, cancellationToken);
+            }
+
             TaskStateMachine.Ensure(task.State, TaskState.Completed);
             task.State = TaskState.Completed;
             task.UpdatedAt = DateTimeOffset.UtcNow;
             await store.UpdateTaskAsync(task, cancellationToken);
-            var run = await store.GetRunAsync(task.RunId, cancellationToken)
-                ?? throw new InvalidOperationException("Run was not found.");
+
             await store.AddApprovalAsync(new ApprovalRecord
             {
                 Id = Guid.NewGuid(),
@@ -171,19 +271,46 @@ public sealed class Orchestrator : IOrchestrator
                 ProjectId = run.ProjectId,
                 Approver = approver.Trim(),
                 Comment = comment,
-                ApprovedAt = DateTimeOffset.UtcNow
+                ApprovedAt = DateTimeOffset.UtcNow,
+                Gate = approvalGate,
+                ArtifactVersion = artifactVersion,
+                Decision = ApprovalDecision.Approved
             }, cancellationToken);
-            if (task.AgentId == "solution-architect")
+
+            if (task.AgentId == "domain-discovery")
             {
-                var blueprint = await store.GetBlueprintAsync(run.ProjectId, cancellationToken)
-                    ?? throw new InvalidOperationException("Blueprint is missing.");
-                var model = FactoryJson.Deserialize<SolutionBlueprint>(blueprint.Json);
-                model.Approved = true;
-                blueprint.Json = FactoryJson.Serialize(model);
-                blueprint.Approved = true;
-                blueprint.ApprovedBy = approver.Trim();
-                blueprint.UpdatedAt = DateTimeOffset.UtcNow;
-                await store.SaveBlueprintAsync(blueprint, cancellationToken);
+                await store.InvalidateApprovalsAsync(run.ProjectId,
+                    [ApprovalGates.Requirements, ApprovalGates.Architecture, ApprovalGates.Write, ApprovalGates.Acceptance],
+                    cancellationToken);
+            }
+            else if (task.AgentId == "business-analyst")
+            {
+                run.RequirementSetVersion = (run.RequirementSetVersion ?? 0) + 1;
+                await store.UpdateRunAsync(run, cancellationToken);
+                await store.InvalidateApprovalsAsync(run.ProjectId,
+                    [ApprovalGates.Architecture, ApprovalGates.Write, ApprovalGates.Acceptance],
+                    cancellationToken);
+            }
+            else if (task.AgentId == "solution-architect")
+            {
+                await ApproveBlueprintAsync(store, run.ProjectId, approver.Trim(), cancellationToken);
+                if (run.WorkflowName.Equals(WorkflowCatalog.UniversalDocumentToProject, StringComparison.OrdinalIgnoreCase))
+                {
+                    await store.InvalidateApprovalsAsync(run.ProjectId,
+                        [ApprovalGates.Write, ApprovalGates.Acceptance],
+                        cancellationToken);
+                }
+            }
+            else if (task.AgentId == "platform.generation-approval")
+            {
+                run.WriteApproved = true;
+                await store.UpdateRunAsync(run, cancellationToken);
+                await MarkArchitectureWriteApprovedAsync(store, run.ProjectId, cancellationToken);
+            }
+            else if (task.AgentId == "platform.acceptance")
+            {
+                run.ValidationAccepted = true;
+                await store.UpdateRunAsync(run, cancellationToken);
             }
 
             await store.AddAuditAsync(new AuditEntry
@@ -191,13 +318,13 @@ public sealed class Orchestrator : IOrchestrator
                 Id = Guid.NewGuid(),
                 Actor = approver.Trim(),
                 Action = "approve",
-                Detail = task.AgentId,
+                Detail = task.AgentId + (approvalGate is null ? "" : ":" + approvalGate),
                 At = DateTimeOffset.UtcNow
             }, cancellationToken);
         }
         finally
         {
-            gate.Release();
+            runGate.Release();
         }
 
         await ExecuteReadyAsync(task.RunId, cancellationToken);
@@ -381,5 +508,142 @@ public sealed class Orchestrator : IOrchestrator
     private async Task<OrchestrationRun> GetRequiredAsync(Guid runId, CancellationToken cancellationToken)
     {
         return await GetAsync(runId, cancellationToken) ?? throw new InvalidOperationException("Run was not found.");
+    }
+
+    private static string? GateFor(string agentId) => agentId switch
+    {
+        "domain-discovery" => ApprovalGates.Domain,
+        "business-analyst" => ApprovalGates.Requirements,
+        "solution-architect" => ApprovalGates.Architecture,
+        "platform.generation-approval" => ApprovalGates.Write,
+        "platform.acceptance" => ApprovalGates.Acceptance,
+        _ => null
+    };
+
+    private static async Task<string?> ArtifactVersionForAsync(
+        IFactoryStore store,
+        OrchestrationRun run,
+        string agentId,
+        CancellationToken cancellationToken)
+    {
+        if (agentId is "solution-architect" or "platform.generation-approval")
+        {
+            var blueprint = await store.GetBlueprintAsync(run.ProjectId, cancellationToken);
+            return blueprint?.Version.ToString() ?? "1";
+        }
+
+        if (agentId == "business-analyst")
+        {
+            return ((run.RequirementSetVersion ?? 0) + 1).ToString();
+        }
+
+        if (agentId == "platform.acceptance")
+        {
+            return (run.ValidationReportVersion ?? 1).ToString();
+        }
+
+        return null;
+    }
+
+    private static async Task ApproveBlueprintAsync(IFactoryStore store, Guid projectId, string approver, CancellationToken cancellationToken)
+    {
+        var blueprint = await store.GetBlueprintAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException("Blueprint is missing.");
+        if (string.Equals(blueprint.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+            blueprint.Json.Contains("\"kind\":\"ArchitectureBlueprint\"", StringComparison.Ordinal) ||
+            blueprint.Json.Contains("\"Kind\":\"ArchitectureBlueprint\"", StringComparison.OrdinalIgnoreCase))
+        {
+            var architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(blueprint.Json);
+            architecture.Approved = true;
+            blueprint.Json = FactoryJson.Serialize(architecture);
+        }
+        else
+        {
+            var model = FactoryJson.Deserialize<SolutionBlueprint>(blueprint.Json);
+            model.Approved = true;
+            blueprint.Json = FactoryJson.Serialize(model);
+        }
+
+        blueprint.Approved = true;
+        blueprint.ApprovedBy = approver;
+        blueprint.UpdatedAt = DateTimeOffset.UtcNow;
+        await store.SaveBlueprintAsync(blueprint, cancellationToken);
+    }
+
+    private static async Task MarkArchitectureWriteApprovedAsync(IFactoryStore store, Guid projectId, CancellationToken cancellationToken)
+    {
+        var blueprint = await store.GetBlueprintAsync(projectId, cancellationToken);
+        if (blueprint is null)
+        {
+            return;
+        }
+
+        if (string.Equals(blueprint.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+            blueprint.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal))
+        {
+            var architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(blueprint.Json);
+            architecture.WriteApproved = true;
+            blueprint.Json = FactoryJson.Serialize(architecture);
+            blueprint.UpdatedAt = DateTimeOffset.UtcNow;
+            await store.SaveBlueprintAsync(blueprint, cancellationToken);
+        }
+    }
+
+    private static async Task EnsureAcceptanceAllowedAsync(
+        IFactoryStore store,
+        OrchestrationRun run,
+        string? comment,
+        CancellationToken cancellationToken)
+    {
+        var stages = await store.ListValidationResultsAsync(run.ProjectId, run.Id, cancellationToken);
+        if (stages.Count == 0)
+        {
+            throw new InvalidOperationException("Validation report is missing. Acceptance requires a stored report.");
+        }
+
+        if (stages.Any(stage => stage.Status == ValidationStageStatus.Failed))
+        {
+            throw new InvalidOperationException("A validation report with Failed stages cannot be accepted.");
+        }
+
+        if (stages.Any(stage => stage.Status is ValidationStageStatus.Skipped or ValidationStageStatus.Unimplemented) &&
+            (string.IsNullOrWhiteSpace(comment) ||
+             !(comment.Contains("skip", StringComparison.OrdinalIgnoreCase) ||
+               comment.Contains("unimplement", StringComparison.OrdinalIgnoreCase) ||
+               comment.Contains("acknowledge", StringComparison.OrdinalIgnoreCase))))
+        {
+            throw new InvalidOperationException(
+                "Acceptance with Skipped or Unimplemented stages requires a comment that acknowledges them.");
+        }
+    }
+
+    private static async Task ConfirmDomainFromTaskAsync(
+        IServiceProvider services,
+        Guid projectId,
+        OrchestrationTask task,
+        string actor,
+        string? note,
+        CancellationToken cancellationToken)
+    {
+        var discovery = services.GetRequiredService<IDomainDiscoveryService>();
+        using var document = JsonDocument.Parse(string.IsNullOrWhiteSpace(task.OutputJson) ? "{}" : task.OutputJson);
+        var root = document.RootElement;
+        var discoveryId = root.TryGetProperty("discoveryId", out var idElement) && idElement.ValueKind == JsonValueKind.String
+            ? Guid.Parse(idElement.GetString()!)
+            : root.TryGetProperty("id", out var legacy) && legacy.ValueKind == JsonValueKind.String
+                ? Guid.Parse(legacy.GetString()!)
+                : throw new InvalidOperationException("Domain discovery output is missing discoveryId.");
+        var domainId = root.TryGetProperty("detectedDomainId", out var domainElement)
+            ? domainElement.GetString()
+            : root.TryGetProperty("confirmedDomainId", out var confirmed)
+                ? confirmed.GetString()
+                : null;
+        if (string.IsNullOrWhiteSpace(domainId) && root.TryGetProperty("detection", out var detection) &&
+            detection.TryGetProperty("detectedDomainId", out var nested))
+        {
+            domainId = nested.GetString();
+        }
+
+        await discovery.ConfirmAsync(projectId, discoveryId, domainId, actor, note, cancellationToken);
     }
 }

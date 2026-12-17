@@ -250,6 +250,10 @@ public interface IFactoryStore
     Task<OrchestrationTask?> GetTaskAsync(Guid taskId, CancellationToken cancellationToken);
     Task UpdateTaskAsync(OrchestrationTask task, CancellationToken cancellationToken);
     Task AddApprovalAsync(ApprovalRecord record, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ApprovalRecord>> ListApprovalsAsync(Guid projectId, CancellationToken cancellationToken);
+    Task InvalidateApprovalsAsync(Guid projectId, IReadOnlyList<string> gates, CancellationToken cancellationToken);
+    Task ReplaceValidationResultsAsync(Guid projectId, Guid runId, IReadOnlyList<ValidationResult> results, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ValidationResult>> ListValidationResultsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken);
     Task AddAuditAsync(AuditEntry entry, CancellationToken cancellationToken);
     Task<IReadOnlyList<AuditEntry>> ListAuditsAsync(int limit, CancellationToken cancellationToken);
     Task AddAiUsageAsync(AiUsageEntry entry, CancellationToken cancellationToken);
@@ -261,6 +265,12 @@ public interface IFactoryStore
     Task<IReadOnlyList<GeneratedArtifact>> ListArtifactsAsync(Guid projectId, CancellationToken cancellationToken);
     Task SaveBlueprintAsync(BlueprintRecord record, CancellationToken cancellationToken);
     Task<BlueprintRecord?> GetBlueprintAsync(Guid projectId, CancellationToken cancellationToken);
+    Task AddReviewFindingAsync(ReviewFindingRecord finding, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ReviewFindingRecord>> ListReviewFindingsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken);
+    Task AddCorrectionAttemptAsync(CorrectionAttemptRecord attempt, CancellationToken cancellationToken);
+    Task<IReadOnlyList<CorrectionAttemptRecord>> ListCorrectionAttemptsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken);
+    Task ReplaceIntegrationRequirementsAsync(Guid projectId, IReadOnlyList<IntegrationRequirementRecord> records, CancellationToken cancellationToken);
+    Task<IReadOnlyList<IntegrationRequirementRecord>> ListIntegrationRequirementsAsync(Guid projectId, CancellationToken cancellationToken);
 }
 
 public interface IAIModelProvider

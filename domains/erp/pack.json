@@ -1,0 +1,101 @@
+{
+    "domainId":  "erp",
+    "version":  "1.0.0",
+    "maturity":  "draft",
+    "displayName":  "ERP Domain Pack",
+    "description":  "Draft ERP Domain Pack domain pack. Catalogue content is curated or illustrative. No business generation capability is implemented.",
+    "glossaryPaths":  [
+                          "domains/erp/glossary.md"
+                      ],
+    "moduleCatalogPath":  "knowledge-base/erp-module-catalog.json",
+    "domainNotePaths":  [
+                            "domains/erp/classification-guidance.md"
+                        ],
+    "entityCataloguePath":  "domains/erp/entities.json",
+    "processCataloguePath":  "domains/erp/processes.json",
+    "ruleCataloguePath":  "domains/erp/rules.json",
+    "capabilityCataloguePath":  "domains/erp/capabilities.json",
+    "integrationCataloguePath":  "domains/erp/integrations.json",
+    "classificationGuidancePath":  "domains/erp/classification-guidance.md",
+    "classifications":  [
+                            "common-erp",
+                            "organization-specific",
+                            "regulatory-specific",
+                            "new-functionality"
+                        ],
+    "slices":  [
+                   {
+                       "id":  "modular-monolith-scaffold",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "procurement",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "inventory-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "sales-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "customer-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "supplier-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "finance-accounting",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "human-resources",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "asset-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "warehouse-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "order-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "reporting-analytics",
+                       "status":  "unimplemented"
+                   }
+               ],
+    "forbiddenGeneratedNames":  [
+                                    "TG-iPASS",
+                                    "Nivesh Mitra",
+                                    "Meghalaya",
+                                    "TTAP",
+                                    "TG Industries"
+                                ],
+    "validationRules":  [
+                            {
+                                "id":  "no-invented-policy",
+                                "description":  "Do not invent rates, clinical protocols, tax rules, or approval limits."
+                            },
+                            {
+                                "id":  "catalogue-not-generation",
+                                "description":  "Catalogue capabilities are not implemented generation capabilities."
+                            },
+                            {
+                                "id":  "forbidden-reference-names",
+                                "description":  "Generated output must not reference TG-iPASS, Nivesh Mitra, Meghalaya, TTAP, or TG Industries."
+                            },
+                            {
+                                "id":  "provenance-honesty",
+                                "description":  "Illustrative and unresolved content must not be treated as verified requirements."
+                            }
+                        ]
+}

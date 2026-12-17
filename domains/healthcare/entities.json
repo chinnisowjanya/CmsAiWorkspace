@@ -1,0 +1,128 @@
+{
+    "items":  [
+                  {
+                      "relationships":  [
+                                            "Appointment",
+                                            "Encounter",
+                                            "MedicalRecord"
+                                        ],
+                      "name":  "Patient",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Encounter",
+                                            "Prescription"
+                                        ],
+                      "name":  "Practitioner",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient",
+                                            "Practitioner"
+                                        ],
+                      "name":  "Appointment",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient",
+                                            "Diagnosis",
+                                            "Prescription"
+                                        ],
+                      "name":  "Encounter",
+                      "notes":  "Illustrative administrative entity."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient"
+                                        ],
+                      "name":  "MedicalRecord",
+                      "notes":  "Illustrative. No clinical content invented."
+                  },
+                  {
+                      "relationships":  [
+                                            "Encounter"
+                                        ],
+                      "name":  "Diagnosis",
+                      "notes":  "Recording entity only. No diagnosis rules."
+                  },
+                  {
+                      "relationships":  [
+                                            "Encounter",
+                                            "Medication"
+                                        ],
+                      "name":  "Prescription",
+                      "notes":  "No dosage logic."
+                  },
+                  {
+                      "relationships":  [
+                                            "Prescription"
+                                        ],
+                      "name":  "Medication",
+                      "notes":  "Catalogue name only."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient",
+                                            "LabResult"
+                                        ],
+                      "name":  "LabOrder",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "LabOrder"
+                                        ],
+                      "name":  "LabResult",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Department",
+                                            "Admission"
+                                        ],
+                      "name":  "Hospital",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Hospital",
+                                            "Practitioner"
+                                        ],
+                      "name":  "Department",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient",
+                                            "Discharge"
+                                        ],
+                      "name":  "Admission",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Admission"
+                                        ],
+                      "name":  "Discharge",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient"
+                                        ],
+                      "name":  "InsuranceClaim",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Patient"
+                                        ],
+                      "name":  "ConsentRecord",
+                      "notes":  "Illustrative privacy consideration."
+                  }
+              ],
+    "verificationStatus":  "curated"
+}

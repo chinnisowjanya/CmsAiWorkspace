@@ -1,0 +1,143 @@
+{
+    "items":  [
+                  {
+                      "relationships":  [
+                                            "BusinessUnit",
+                                            "Employee"
+                                        ],
+                      "name":  "Organization",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Organization",
+                                            "CostCentre"
+                                        ],
+                      "name":  "BusinessUnit",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Department",
+                                            "Organization"
+                                        ],
+                      "name":  "Employee",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "SalesOrder",
+                                            "Invoice"
+                                        ],
+                      "name":  "Customer",
+                      "notes":  "Illustrative ERP customer."
+                  },
+                  {
+                      "relationships":  [
+                                            "PurchaseOrder"
+                                        ],
+                      "name":  "Supplier",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "InventoryItem",
+                                            "SalesOrderLine"
+                                        ],
+                      "name":  "Product",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "InventoryItem",
+                                            "StockMovement"
+                                        ],
+                      "name":  "Warehouse",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Product",
+                                            "Warehouse"
+                                        ],
+                      "name":  "InventoryItem",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Supplier",
+                                            "PurchaseOrderLine"
+                                        ],
+                      "name":  "PurchaseOrder",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "PurchaseOrder",
+                                            "Product"
+                                        ],
+                      "name":  "PurchaseOrderLine",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer",
+                                            "SalesOrderLine"
+                                        ],
+                      "name":  "SalesOrder",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "SalesOrder",
+                                            "Product"
+                                        ],
+                      "name":  "SalesOrderLine",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer",
+                                            "Payment"
+                                        ],
+                      "name":  "Invoice",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Invoice"
+                                        ],
+                      "name":  "Payment",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Account"
+                                        ],
+                      "name":  "JournalEntry",
+                      "notes":  "Illustrative. Accounting policy unresolved."
+                  },
+                  {
+                      "relationships":  [
+                                            "JournalEntry"
+                                        ],
+                      "name":  "Account",
+                      "notes":  "GL account. Chart of accounts unresolved."
+                  },
+                  {
+                      "relationships":  [
+                                            "Organization"
+                                        ],
+                      "name":  "Asset",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Product"
+                                        ],
+                      "name":  "WorkOrder",
+                      "notes":  "Illustrative."
+                  }
+              ],
+    "verificationStatus":  "curated"
+}

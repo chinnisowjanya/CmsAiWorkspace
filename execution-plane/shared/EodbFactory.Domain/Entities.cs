@@ -114,6 +114,10 @@ public sealed class OrchestrationRun
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? CompletedAt { get; set; }
     public string? OutputPath { get; set; }
+    public bool WriteApproved { get; set; }
+    public int? RequirementSetVersion { get; set; }
+    public int? ValidationReportVersion { get; set; }
+    public bool ValidationAccepted { get; set; }
 }
 
 public sealed class OrchestrationTask
@@ -141,6 +145,9 @@ public sealed class ApprovalRecord
     public string Approver { get; set; } = "";
     public string? Comment { get; set; }
     public DateTimeOffset ApprovedAt { get; set; }
+    public string? Gate { get; set; }
+    public string? ArtifactVersion { get; set; }
+    public ApprovalDecision? Decision { get; set; }
 }
 
 public sealed class AuditEntry
@@ -183,4 +190,6 @@ public sealed class BlueprintRecord
     public bool Approved { get; set; }
     public string? ApprovedBy { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+    public int Version { get; set; } = 1;
+    public string? DocumentKind { get; set; }
 }

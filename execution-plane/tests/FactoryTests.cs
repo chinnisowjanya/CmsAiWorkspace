@@ -155,7 +155,40 @@ public class UnitTests
         ], steps.Select(step => step.AgentId).ToArray());
         Assert.Equal(["solution-architect"], steps.Where(step => step.ApprovalAfter).Select(step => step.AgentId).ToArray());
         Assert.Equal(["platform.project-generator"], steps.Where(step => step.SystemStep).Select(step => step.AgentId).ToArray());
-        Assert.Throws<InvalidOperationException>(() => WorkflowCatalog.Get("universal-document-to-project"));
+
+        var universal = WorkflowCatalog.Get(WorkflowCatalog.UniversalDocumentToProject);
+        Assert.Equal(
+        [
+            "requirement-extraction",
+            "domain-discovery",
+            "business-analyst",
+            "domain-intelligence",
+            "source-discovery",
+            "reusable-module",
+            "solution-architect",
+            "database-architect",
+            "backend-developer",
+            "frontend-developer",
+            "api-integration",
+            "workflow-developer",
+            "documentation",
+            "platform.generation-approval",
+            "platform.project-generator",
+            "platform.code-review",
+            "qa-testing",
+            "security-review",
+            "platform.build-validate",
+            "platform.self-correction",
+            "devops",
+            "platform.acceptance"
+        ], universal.Select(step => step.AgentId).ToArray());
+        Assert.Equal(
+            ["business-analyst", "solution-architect", "platform.generation-approval", "platform.acceptance"],
+            universal.Where(step => step.ApprovalAfter).Select(step => step.AgentId).ToArray());
+        Assert.Contains(universal, step => step.AgentId == "platform.project-generator" && step.SystemStep);
+        Assert.Contains(universal, step => step.AgentId == "platform.code-review" && step.SystemStep);
+        Assert.Contains(universal, step => step.AgentId == "platform.self-correction" && step.SystemStep);
+        Assert.Throws<InvalidOperationException>(() => WorkflowCatalog.Get("unknown-workflow"));
     }
 
     private static string FindFactoryFile(string relative)

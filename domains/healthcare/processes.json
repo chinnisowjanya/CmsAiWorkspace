@@ -1,0 +1,339 @@
+{
+    "items":  [
+                  {
+                      "entities":  [
+                                       "Patient"
+                                   ],
+                      "id":  "BP-HC-01",
+                      "purpose":  "Patient registration",
+                      "unresolved":  [
+                                         "Identity proof policy?"
+                                     ],
+                      "outputs":  [
+                                      "Patient"
+                                  ],
+                      "stages":  [
+                                     "Capture",
+                                     "Validate",
+                                     "Create"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Demographics"
+                                 ],
+                      "actors":  [
+                                     "Front desk",
+                                     "Patient"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Appointment",
+                                       "Practitioner"
+                                   ],
+                      "id":  "BP-HC-02",
+                      "purpose":  "Appointment scheduling",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Appointment"
+                                  ],
+                      "stages":  [
+                                     "Request",
+                                     "Book",
+                                     "Confirm"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Slot",
+                                     "Practitioner"
+                                 ],
+                      "actors":  [
+                                     "Scheduler",
+                                     "Patient"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Appointment",
+                                       "Encounter"
+                                   ],
+                      "id":  "BP-HC-03",
+                      "purpose":  "Patient check-in",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Checked-in encounter stub"
+                                  ],
+                      "stages":  [
+                                     "Identify",
+                                     "Check-in"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Appointment"
+                                 ],
+                      "actors":  [
+                                     "Front desk"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Encounter"
+                                   ],
+                      "id":  "BP-HC-04",
+                      "purpose":  "Clinical encounter",
+                      "unresolved":  [
+                                         "Clinical documentation standards?"
+                                     ],
+                      "outputs":  [
+                                      "Encounter notes placeholder"
+                                  ],
+                      "stages":  [
+                                     "Open",
+                                     "Document",
+                                     "Close"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Encounter"
+                                 ],
+                      "actors":  [
+                                     "Practitioner",
+                                     "Patient"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Diagnosis"
+                                   ],
+                      "id":  "BP-HC-05",
+                      "purpose":  "Diagnosis recording",
+                      "unresolved":  [
+                                         "Coding system?"
+                                     ],
+                      "outputs":  [
+                                      "Diagnosis record"
+                                  ],
+                      "stages":  [
+                                     "Select",
+                                     "Record"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Encounter"
+                                 ],
+                      "actors":  [
+                                     "Practitioner"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Prescription",
+                                       "Medication"
+                                   ],
+                      "id":  "BP-HC-06",
+                      "purpose":  "Prescription management",
+                      "unresolved":  [
+                                         "No dosage rules are supplied."
+                                     ],
+                      "outputs":  [
+                                      "Prescription"
+                                  ],
+                      "stages":  [
+                                     "Draft",
+                                     "Sign",
+                                     "Issue"
+                                 ],
+                      "integrations":  [
+                                           "Pharmacy"
+                                       ],
+                      "inputs":  [
+                                     "Encounter",
+                                     "Medication"
+                                 ],
+                      "actors":  [
+                                     "Practitioner"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "LabOrder"
+                                   ],
+                      "id":  "BP-HC-07",
+                      "purpose":  "Laboratory order",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "LabOrder"
+                                  ],
+                      "stages":  [
+                                     "Order",
+                                     "Send"
+                                 ],
+                      "integrations":  [
+                                           "LIS"
+                                       ],
+                      "inputs":  [
+                                     "Patient"
+                                 ],
+                      "actors":  [
+                                     "Practitioner"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "LabResult"
+                                   ],
+                      "id":  "BP-HC-08",
+                      "purpose":  "Laboratory result management",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "LabResult"
+                                  ],
+                      "stages":  [
+                                     "Receive",
+                                     "Validate",
+                                     "Publish"
+                                 ],
+                      "integrations":  [
+                                           "LIS"
+                                       ],
+                      "inputs":  [
+                                     "LabOrder"
+                                 ],
+                      "actors":  [
+                                     "Lab",
+                                     "Practitioner"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Admission",
+                                       "Hospital"
+                                   ],
+                      "id":  "BP-HC-09",
+                      "purpose":  "Hospital admission",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Admission"
+                                  ],
+                      "stages":  [
+                                     "Assess",
+                                     "Admit",
+                                     "Allocate"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Patient"
+                                 ],
+                      "actors":  [
+                                     "Admissions"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Discharge"
+                                   ],
+                      "id":  "BP-HC-10",
+                      "purpose":  "Patient discharge",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Discharge"
+                                  ],
+                      "stages":  [
+                                     "Plan",
+                                     "Discharge",
+                                     "Close"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Admission"
+                                 ],
+                      "actors":  [
+                                     "Ward staff"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "InsuranceClaim"
+                                   ],
+                      "id":  "BP-HC-11",
+                      "purpose":  "Insurance claim processing",
+                      "unresolved":  [
+                                         "Payer rules?"
+                                     ],
+                      "outputs":  [
+                                      "InsuranceClaim"
+                                  ],
+                      "stages":  [
+                                     "Assemble",
+                                     "Submit",
+                                     "Track"
+                                 ],
+                      "integrations":  [
+                                           "Payer"
+                                       ],
+                      "inputs":  [
+                                     "Encounter",
+                                     "Coverage"
+                                 ],
+                      "actors":  [
+                                     "Billing"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "MedicalRecord",
+                                       "ConsentRecord"
+                                   ],
+                      "id":  "BP-HC-12",
+                      "purpose":  "Medical record access",
+                      "unresolved":  [
+                                         "Access-control policy?"
+                                     ],
+                      "outputs":  [
+                                      "Access event"
+                                  ],
+                      "stages":  [
+                                     "Authorize",
+                                     "Retrieve",
+                                     "Audit"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Patient",
+                                     "ConsentRecord"
+                                 ],
+                      "actors":  [
+                                     "Authorized user"
+                                 ]
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

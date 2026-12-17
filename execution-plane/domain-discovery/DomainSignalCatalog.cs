@@ -48,9 +48,13 @@ public static class DomainSignalCatalog
             [
                 new() { Phrase = "loan management", Strong = true, Subdomain = "lending" },
                 new() { Phrase = "loan account", Strong = true, Subdomain = "lending" },
+                new() { Phrase = "loan application", Strong = true, Subdomain = "lending" },
                 new() { Phrase = "savings account", Strong = true, Subdomain = "deposits" },
                 new() { Phrase = "current account", Strong = true, Subdomain = "deposits" },
                 new() { Phrase = "account opening", Strong = true, Subdomain = "deposits" },
+                new() { Phrase = "kyc verification", Strong = true, Subdomain = "kyc" },
+                new() { Phrase = "fund transfer", Strong = true, Subdomain = "payments" },
+                new() { Phrase = "beneficiary registration", Strong = true, Subdomain = "payments" },
                 new() { Phrase = "credit facility", Strong = true, Subdomain = "credit" },
                 new() { Phrase = "mortgage account", Strong = true, Subdomain = "credit" },
                 new() { Phrase = "borrower", Strong = false },
@@ -65,9 +69,14 @@ public static class DomainSignalCatalog
             [
                 new() { Phrase = "patient records", Strong = true, Subdomain = "patient-records" },
                 new() { Phrase = "patient record", Strong = true, Subdomain = "patient-records" },
+                new() { Phrase = "patient registration", Strong = true, Subdomain = "patient-records" },
                 new() { Phrase = "hospital management", Strong = true, Subdomain = "hospital-administration" },
                 new() { Phrase = "clinical encounter", Strong = true, Subdomain = "clinical-operations" },
                 new() { Phrase = "admission and discharge", Strong = true, Subdomain = "clinical-operations" },
+                new() { Phrase = "hospital admission", Strong = true, Subdomain = "clinical-operations" },
+                new() { Phrase = "prescription management", Strong = true, Subdomain = "pharmacy" },
+                new() { Phrase = "laboratory results", Strong = true, Subdomain = "laboratory" },
+                new() { Phrase = "laboratory result", Strong = true, Subdomain = "laboratory" },
                 new() { Phrase = "patient", Strong = false },
                 new() { Phrase = "inpatient", Strong = false }
             ]
@@ -82,7 +91,11 @@ public static class DomainSignalCatalog
                 new() { Phrase = "general ledger", Strong = true, Subdomain = "finance" },
                 new() { Phrase = "chart of accounts", Strong = true, Subdomain = "finance" },
                 new() { Phrase = "procure to pay", Strong = true, Subdomain = "operations" },
+                new() { Phrase = "procure-to-pay", Strong = true, Subdomain = "operations" },
                 new() { Phrase = "order to cash", Strong = true, Subdomain = "operations" },
+                new() { Phrase = "purchase order", Strong = true, Subdomain = "procurement" },
+                new() { Phrase = "goods receipt", Strong = true, Subdomain = "inventory" },
+                new() { Phrase = "inventory movement", Strong = true, Subdomain = "inventory" },
                 new() { Phrase = "ledger", Strong = false },
                 new() { Phrase = "cost center", Strong = false }
             ]

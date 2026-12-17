@@ -1,0 +1,56 @@
+{
+    "verificationStatus":  "curated",
+    "items":  [
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Patient Management",
+                      "id":  "patient-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Appointment Management",
+                      "id":  "appointment-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Clinical Encounter Management",
+                      "id":  "clinical-encounter-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Medical Records",
+                      "id":  "medical-records"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Prescription Management",
+                      "id":  "prescription-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Laboratory Management",
+                      "id":  "laboratory-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Admission and Discharge",
+                      "id":  "admission-discharge"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Insurance Claims",
+                      "id":  "insurance-claims"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Consent Management",
+                      "id":  "consent-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Hospital Administration",
+                      "id":  "hospital-administration"
+                  }
+              ],
+    "note":  "Catalogue capabilities are not implemented software capabilities."
+}

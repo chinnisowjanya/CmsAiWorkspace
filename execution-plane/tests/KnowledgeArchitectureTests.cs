@@ -227,7 +227,9 @@ public class KnowledgeArchitectureTests
             TaskText = "patient records",
             UsePilotEodbScope = false
         }, CancellationToken.None);
-        Assert.Contains(healthcare.Exclusions, item => item.Reason.Contains("not eodb", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal("healthcare", healthcare.DomainPackId);
+        Assert.Equal("1.0.0", healthcare.DomainPackVersion);
+        Assert.Contains(search.Queries, query => query.DomainPackId == "healthcare");
         Assert.DoesNotContain(search.Queries, query => query.DomainPackId == "eodb");
 
         search.Hits.Add(new SearchHit { Origin = "index", KnowledgeClass = "Domain", Symbol = "FeeRule", Path = "eodb", Snippet = "The computed fee is waived.", Score = 0.9, ChunkId = Guid.NewGuid() });
@@ -573,6 +575,10 @@ public class KnowledgeArchitectureTests
         public virtual Task<OrchestrationTask?> GetTaskAsync(Guid taskId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task UpdateTaskAsync(OrchestrationTask task, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task AddApprovalAsync(ApprovalRecord record, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task<IReadOnlyList<ApprovalRecord>> ListApprovalsAsync(Guid projectId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task InvalidateApprovalsAsync(Guid projectId, IReadOnlyList<string> gates, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task ReplaceValidationResultsAsync(Guid projectId, Guid runId, IReadOnlyList<ValidationResult> results, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task<IReadOnlyList<ValidationResult>> ListValidationResultsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task AddAuditAsync(AuditEntry entry, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task<IReadOnlyList<AuditEntry>> ListAuditsAsync(int limit, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task AddAiUsageAsync(AiUsageEntry entry, CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -584,6 +590,12 @@ public class KnowledgeArchitectureTests
         public virtual Task<IReadOnlyList<GeneratedArtifact>> ListArtifactsAsync(Guid projectId, CancellationToken cancellationToken) => throw new NotSupportedException();
         public virtual Task SaveBlueprintAsync(BlueprintRecord record, CancellationToken cancellationToken) => throw new InvalidOperationException("Context bundles are not stored.");
         public virtual Task<BlueprintRecord?> GetBlueprintAsync(Guid projectId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task AddReviewFindingAsync(ReviewFindingRecord finding, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task<IReadOnlyList<ReviewFindingRecord>> ListReviewFindingsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task AddCorrectionAttemptAsync(CorrectionAttemptRecord attempt, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task<IReadOnlyList<CorrectionAttemptRecord>> ListCorrectionAttemptsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task ReplaceIntegrationRequirementsAsync(Guid projectId, IReadOnlyList<IntegrationRequirementRecord> records, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public virtual Task<IReadOnlyList<IntegrationRequirementRecord>> ListIntegrationRequirementsAsync(Guid projectId, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class ChunkStore : ThrowingStore
@@ -666,23 +678,36 @@ public class KnowledgeApiTests
             knowledgeClass = "Technology",
             text = "kphase5 dotnet minimal API pattern",
             technologyId = "dotnet",
-            technologyVersion = "10"
+            technologyVersion = "1.0.0"
         });
-        await PostJsonAsync(client, $"/api/projects/{projectA}/knowledge", new
+        var rejectedJava = await client.PostAsJsonAsync($"/api/projects/{projectA}/knowledge", new
         {
             knowledgeClass = "Technology",
             text = "kphase5 java spring pattern",
-            technologyId = "java"
+            technologyId = "java",
+            technologyVersion = "1.0.0"
         });
-        var dotnet = await client.GetFromJsonAsync<List<JsonElement>>("/api/knowledge/search?q=kphase5&knowledgeClass=Technology&technologyId=dotnet");
-        Assert.Contains(dotnet!, hit => hit.GetProperty("technologyId").GetString() == "dotnet");
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, rejectedJava.StatusCode);
+        var rejectedVersion = await client.PostAsJsonAsync($"/api/projects/{projectA}/knowledge", new
+        {
+            knowledgeClass = "Technology",
+            text = "kphase5 invalid technology version",
+            technologyId = "dotnet",
+            technologyVersion = "10"
+        });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, rejectedVersion.StatusCode);
+        var dotnet = await client.GetFromJsonAsync<List<JsonElement>>("/api/knowledge/search?q=kphase5&knowledgeClass=Technology&technologyId=dotnet&technologyVersion=1.0.0");
+        Assert.Contains(dotnet!, hit => hit.GetProperty("technologyId").GetString() == "dotnet" && hit.GetProperty("technologyVersion").GetString() == "1.0.0");
         Assert.DoesNotContain(dotnet!, hit => hit.GetProperty("knowledgeClass").GetString() == "Domain" || hit.GetProperty("technologyId").GetString() == "java");
         Assert.Contains(dotnet!, hit => hit.GetProperty("gitCommit").ValueKind == JsonValueKind.Null && hit.GetProperty("startLine").ValueKind == JsonValueKind.Null);
 
         var eodb = await client.GetFromJsonAsync<List<JsonElement>>("/api/knowledge/search?q=department-wise%20approval%20routing&knowledgeClass=Domain&domainPackId=eodb&domainPackVersion=1.0.0");
         Assert.Contains(eodb!, hit => hit.GetProperty("origin").GetString() == "catalog" && hit.GetProperty("symbol").GetString() == "insertDepartmentProcess" && hit.GetProperty("knowledgeClass").GetString() == "Domain" && hit.GetProperty("retrievalMethod").GetString() == "catalog");
-        var healthcare = await client.GetStringAsync("/api/knowledge/search?q=department-wise%20approval%20routing&knowledgeClass=Domain&domainPackId=healthcare&requireConfirmedDomain=true");
-        Assert.Equal("[]", healthcare.Trim());
+        var healthcareEodbPhrase = await client.GetFromJsonAsync<List<JsonElement>>("/api/knowledge/search?q=single-window%20investor%20registration&knowledgeClass=Domain&domainPackId=healthcare&requireConfirmedDomain=true");
+        Assert.DoesNotContain(healthcareEodbPhrase!, hit => (hit.GetProperty("snippet").GetString() ?? "").Contains("single-window", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(healthcareEodbPhrase!, hit => hit.GetProperty("origin").GetString() == "catalog");
+        var healthcareOwn = await client.GetFromJsonAsync<List<JsonElement>>("/api/knowledge/search?q=patient%20registration&knowledgeClass=Domain&domainPackId=healthcare&domainPackVersion=1.0.0&requireConfirmedDomain=true");
+        Assert.Contains(healthcareOwn!, hit => hit.GetProperty("domainPackId").GetString() == "healthcare");
         var unconfirmed = await client.GetStringAsync("/api/knowledge/search?q=department-wise%20approval%20routing&knowledgeClass=Domain&requireConfirmedDomain=true");
         Assert.Equal("[]", unconfirmed.Trim());
 
@@ -693,8 +718,10 @@ public class KnowledgeApiTests
         var leaked = await client.GetStringAsync($"/api/knowledge/search?q=kphase5secret&knowledgeClass=Document&factoryProjectId={projectA}");
         Assert.DoesNotContain("kphase5secret", leaked, StringComparison.Ordinal);
 
-        var unknownPack = await client.PostAsJsonAsync($"/api/projects/{projectA}/knowledge", new { knowledgeClass = "Domain", text = "Patient records stay in the hospital.", domainPackId = "healthcare", domainPackVersion = "1.0.0" });
-        Assert.Equal(System.Net.HttpStatusCode.BadRequest, unknownPack.StatusCode);
+        var healthcarePack = await client.PostAsJsonAsync($"/api/projects/{projectA}/knowledge", new { knowledgeClass = "Domain", text = "Patient records stay in the hospital for Phase9 isolation.", domainPackId = "healthcare", domainPackVersion = "1.0.0", symbol = "phase9-hc-note" });
+        Assert.True(healthcarePack.IsSuccessStatusCode, await healthcarePack.Content.ReadAsStringAsync());
+        var educationPack = await client.PostAsJsonAsync($"/api/projects/{projectA}/knowledge", new { knowledgeClass = "Domain", text = "Student enrollment stays in the school.", domainPackId = "education", domainPackVersion = "1.0.0" });
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, educationPack.StatusCode);
 
         using var form = new MultipartFormDataContent();
         form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("kphase5documentline is long enough to exceed a tiny context budget when the assembler refuses to cut a citation in half.\nPassword=kphase5ingest\n")), "file", "ingest.md");

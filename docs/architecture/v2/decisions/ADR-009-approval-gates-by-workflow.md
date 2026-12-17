@@ -1,7 +1,7 @@
 # ADR-009 — Approval gates by workflow
 
-Status: **approved, not implemented**. The universal workflow and its extra gates are not registered. `requirement-to-project` still has one approval. See [ADR-014](ADR-014-phase-1-domain-pack-foundation.md).
-Date: 16 December 2026.
+Status: **accepted and implemented** for `universal-document-to-project` in Phase 7. See [ADR-020](ADR-020-universal-generation-pipeline.md). `requirement-to-project` still has one approval (ADR-005).
+Date: 16 December 2026. Implemented: 17 December 2026.
 Related: ADR-005, which stays accepted for the pilot workflow.
 
 ## Current decision

@@ -1,0 +1,109 @@
+{
+    "modules":  [
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated catalogue note.",
+                                            "symbol":  "procure-to-pay",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "procurement",
+                        "name":  "Procurement",
+                        "keywords":  [
+                                         "purchase order",
+                                         "procure to pay",
+                                         "purchase requisition"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "inventory-management",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "inventory-management",
+                        "name":  "Inventory Management",
+                        "keywords":  [
+                                         "inventory movement",
+                                         "goods receipt",
+                                         "stock movement"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "order-to-cash",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "sales-management",
+                        "name":  "Sales Management",
+                        "keywords":  [
+                                         "sales order",
+                                         "order to cash"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated. No tax rules.",
+                                            "symbol":  "financial-posting",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "finance-accounting",
+                        "name":  "Finance and Accounting",
+                        "keywords":  [
+                                         "general ledger",
+                                         "journal entry",
+                                         "financial posting"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "inventory-management",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "warehouse-management",
+                        "name":  "Warehouse Management",
+                        "keywords":  [
+                                         "warehouse",
+                                         "inventory item"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/erp/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "supplier-onboarding",
+                                            "projectKey":  "ERP-PACK"
+                                        }
+                                    ],
+                        "key":  "supplier-management",
+                        "name":  "Supplier Management",
+                        "keywords":  [
+                                         "supplier onboarding",
+                                         "supplier"
+                                     ],
+                        "commonality":  "common"
+                    }
+                ]
+}

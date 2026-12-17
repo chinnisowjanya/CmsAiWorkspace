@@ -1,0 +1,23 @@
+{
+    "items":  [
+                  {
+                      "status":  "illustrative",
+                      "name":  "KYC vendor",
+                      "id":  "INT-BANK-01",
+                      "purpose":  "Identity verification"
+                  },
+                  {
+                      "status":  "illustrative",
+                      "name":  "Payment rail",
+                      "id":  "INT-BANK-02",
+                      "purpose":  "Fund movement"
+                  },
+                  {
+                      "status":  "illustrative",
+                      "name":  "Credit bureau",
+                      "id":  "INT-BANK-03",
+                      "purpose":  "Credit assessment input"
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

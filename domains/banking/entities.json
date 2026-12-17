@@ -1,0 +1,91 @@
+{
+    "items":  [
+                  {
+                      "relationships":  [
+                                            "Account",
+                                            "KycRecord",
+                                            "Nominee"
+                                        ],
+                      "name":  "Customer",
+                      "notes":  "Illustrative entity candidate."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer",
+                                            "AccountType",
+                                            "Transaction"
+                                        ],
+                      "name":  "Account",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Account"
+                                        ],
+                      "name":  "AccountType",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Account"
+                                        ],
+                      "name":  "Transaction",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer",
+                                            "Account"
+                                        ],
+                      "name":  "Beneficiary",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer",
+                                            "Loan"
+                                        ],
+                      "name":  "LoanApplication",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "LoanApplication",
+                                            "Repayment"
+                                        ],
+                      "name":  "Loan",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Loan"
+                                        ],
+                      "name":  "Repayment",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Account",
+                                            "Customer"
+                                        ],
+                      "name":  "Branch",
+                      "notes":  "Illustrative."
+                  },
+                  {
+                      "relationships":  [
+                                            "Customer"
+                                        ],
+                      "name":  "KycRecord",
+                      "notes":  "Illustrative. No regulatory checklist invented."
+                  },
+                  {
+                      "relationships":  [
+                                            "Account",
+                                            "Transaction"
+                                        ],
+                      "name":  "AccountStatement",
+                      "notes":  "Illustrative."
+                  }
+              ],
+    "verificationStatus":  "curated"
+}

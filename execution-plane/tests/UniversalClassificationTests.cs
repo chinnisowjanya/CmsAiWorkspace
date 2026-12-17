@@ -109,8 +109,12 @@ public class UniversalClassificationTests
         Assert.NotEqual("Integration", payment.Label);
 
         Assert.Null(pack.Classify("The office should clarify this wording later today."));
-        Assert.Null(DomainPackLookup.Classify(registry, "healthcare", null, "The hospital shall admit the patient before treatment."));
-        Assert.Null(registry.Find("healthcare", null));
+        var healthcare = registry.Find("healthcare", null);
+        Assert.NotNull(healthcare);
+        var classified = DomainPackLookup.Classify(registry, "healthcare", null, "Patient registration and appointment scheduling are required.");
+        Assert.NotNull(classified);
+        Assert.Equal("common-clinical", classified!.Label);
+        Assert.Null(DomainPackLookup.Classify(registry, "education", null, "The university shall admit the student."));
     }
 
     [Fact]

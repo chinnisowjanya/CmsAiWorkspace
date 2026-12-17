@@ -60,6 +60,7 @@ public sealed class KnowledgeContextController : ControllerBase
             MaxCharacters = body.MaxCharacters,
             UsePilotEodbScope = false,
             TechnologyId = body.TechnologyId,
+            TechnologyVersion = body.TechnologyVersion,
             RepositoryKeys = body.RepositoryKeys
         }, cancellationToken);
     }
@@ -90,5 +91,6 @@ public sealed class AssembleContextBody
     public string? TaskText { get; set; }
     public int? MaxCharacters { get; set; }
     public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
     public List<string>? RepositoryKeys { get; set; }
 }

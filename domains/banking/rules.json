@@ -1,0 +1,21 @@
+{
+    "items":  [
+                  {
+                      "id":  "BR-BANK-01",
+                      "description":  "Transaction posting rules require bank-owner confirmation.",
+                      "approvalStatus":  "unapproved",
+                      "provenance":  "unresolved",
+                      "applicableDomain":  "banking",
+                      "confidence":  0
+                  },
+                  {
+                      "id":  "BR-BANK-02",
+                      "description":  "Interest rates must not be invented by the factory.",
+                      "approvalStatus":  "accepted-guardrail",
+                      "provenance":  "curated guardrail",
+                      "applicableDomain":  "banking",
+                      "confidence":  1
+                  }
+              ],
+    "verificationStatus":  "unresolved"
+}

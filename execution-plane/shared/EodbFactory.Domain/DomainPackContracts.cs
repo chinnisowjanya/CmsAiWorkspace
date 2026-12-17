@@ -126,6 +126,12 @@ public sealed class DomainPackManifest
     public IReadOnlyList<DomainSlice> Slices { get; init; } = [];
     public IReadOnlyList<string> ForbiddenGeneratedNames { get; init; } = [];
     public IReadOnlyList<DomainPackValidationRule> ValidationRules { get; init; } = [];
+    public string? EntityCataloguePath { get; init; }
+    public string? ProcessCataloguePath { get; init; }
+    public string? RuleCataloguePath { get; init; }
+    public string? CapabilityCataloguePath { get; init; }
+    public string? IntegrationCataloguePath { get; init; }
+    public string? ClassificationGuidancePath { get; init; }
 }
 
 public interface IDomainPack

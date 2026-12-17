@@ -1,0 +1,393 @@
+{
+    "items":  [
+                  {
+                      "entities":  [
+                                       "PurchaseOrder",
+                                       "Invoice",
+                                       "Payment"
+                                   ],
+                      "id":  "BP-ERP-01",
+                      "purpose":  "Procure-to-pay",
+                      "unresolved":  [
+                                         "Approval limits?"
+                                     ],
+                      "outputs":  [
+                                      "Payment"
+                                  ],
+                      "stages":  [
+                                     "Requisition",
+                                     "PO",
+                                     "Receipt",
+                                     "Invoice",
+                                     "Pay"
+                                 ],
+                      "integrations":  [
+                                           "Supplier portal"
+                                       ],
+                      "inputs":  [
+                                     "Requisition"
+                                 ],
+                      "actors":  [
+                                     "Buyer",
+                                     "AP"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "SalesOrder",
+                                       "Invoice",
+                                       "Payment"
+                                   ],
+                      "id":  "BP-ERP-02",
+                      "purpose":  "Order-to-cash",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Payment"
+                                  ],
+                      "stages":  [
+                                     "Order",
+                                     "Fulfill",
+                                     "Invoice",
+                                     "Collect"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "SalesOrder"
+                                 ],
+                      "actors":  [
+                                     "Sales",
+                                     "AR"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "InventoryItem",
+                                       "Warehouse"
+                                   ],
+                      "id":  "BP-ERP-03",
+                      "purpose":  "Inventory management",
+                      "unresolved":  [
+                                         "Valuation method?"
+                                     ],
+                      "outputs":  [
+                                      "Inventory balance"
+                                  ],
+                      "stages":  [
+                                     "Receive",
+                                     "Move",
+                                     "Issue",
+                                     "Count"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "StockMovement"
+                                 ],
+                      "actors":  [
+                                     "Warehouse"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Supplier"
+                                   ],
+                      "id":  "BP-ERP-04",
+                      "purpose":  "Supplier onboarding",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Supplier"
+                                  ],
+                      "stages":  [
+                                     "Capture",
+                                     "Review",
+                                     "Activate"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Supplier data"
+                                 ],
+                      "actors":  [
+                                     "Procurement"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Customer"
+                                   ],
+                      "id":  "BP-ERP-05",
+                      "purpose":  "Customer management",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Customer"
+                                  ],
+                      "stages":  [
+                                     "Capture",
+                                     "Approve",
+                                     "Maintain"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Customer data"
+                                 ],
+                      "actors":  [
+                                     "Sales ops"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "PurchaseOrder"
+                                   ],
+                      "id":  "BP-ERP-06",
+                      "purpose":  "Purchase requisition",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Requisition"
+                                  ],
+                      "stages":  [
+                                     "Create",
+                                     "Submit"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Need"
+                                 ],
+                      "actors":  [
+                                     "Requester"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "PurchaseOrder"
+                                   ],
+                      "id":  "BP-ERP-07",
+                      "purpose":  "Purchase order approval",
+                      "unresolved":  [
+                                         "Thresholds?"
+                                     ],
+                      "outputs":  [
+                                      "Approved PO"
+                                  ],
+                      "stages":  [
+                                     "Review",
+                                     "Approve"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "PurchaseOrder"
+                                 ],
+                      "actors":  [
+                                     "Manager"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "StockMovement",
+                                       "InventoryItem"
+                                   ],
+                      "id":  "BP-ERP-08",
+                      "purpose":  "Goods receipt",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "StockMovement"
+                                  ],
+                      "stages":  [
+                                     "Receive",
+                                     "Inspect",
+                                     "Post"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "PurchaseOrder"
+                                 ],
+                      "actors":  [
+                                     "Warehouse"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "SalesOrder"
+                                   ],
+                      "id":  "BP-ERP-09",
+                      "purpose":  "Sales order processing",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "SalesOrder"
+                                  ],
+                      "stages":  [
+                                     "Create",
+                                     "Confirm",
+                                     "Allocate"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Customer request"
+                                 ],
+                      "actors":  [
+                                     "Sales"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Invoice"
+                                   ],
+                      "id":  "BP-ERP-10",
+                      "purpose":  "Invoice generation",
+                      "unresolved":  [
+                                         "Tax rules unresolved."
+                                     ],
+                      "outputs":  [
+                                      "Invoice"
+                                  ],
+                      "stages":  [
+                                     "Assemble",
+                                     "Issue"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "SalesOrder"
+                                 ],
+                      "actors":  [
+                                     "Billing"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Payment"
+                                   ],
+                      "id":  "BP-ERP-11",
+                      "purpose":  "Payment processing",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Payment"
+                                  ],
+                      "stages":  [
+                                     "Schedule",
+                                     "Pay",
+                                     "Reconcile"
+                                 ],
+                      "integrations":  [
+                                           "Bank"
+                                       ],
+                      "inputs":  [
+                                     "Invoice"
+                                 ],
+                      "actors":  [
+                                     "AR/AP"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "JournalEntry",
+                                       "Account"
+                                   ],
+                      "id":  "BP-ERP-12",
+                      "purpose":  "Financial posting",
+                      "unresolved":  [
+                                         "Accounting standard?"
+                                     ],
+                      "outputs":  [
+                                      "JournalEntry"
+                                  ],
+                      "stages":  [
+                                     "Prepare",
+                                     "Post"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Source document"
+                                 ],
+                      "actors":  [
+                                     "Accountant"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Asset"
+                                   ],
+                      "id":  "BP-ERP-13",
+                      "purpose":  "Asset management",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Asset record"
+                                  ],
+                      "stages":  [
+                                     "Acquire",
+                                     "Maintain",
+                                     "Dispose"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Asset"
+                                 ],
+                      "actors":  [
+                                     "Asset owner"
+                                 ]
+                  },
+                  {
+                      "entities":  [
+                                       "Employee",
+                                       "Department"
+                                   ],
+                      "id":  "BP-ERP-14",
+                      "purpose":  "Employee and department administration",
+                      "unresolved":  [
+
+                                     ],
+                      "outputs":  [
+                                      "Employee"
+                                  ],
+                      "stages":  [
+                                     "Hire",
+                                     "Assign",
+                                     "Update"
+                                 ],
+                      "integrations":  [
+
+                                       ],
+                      "inputs":  [
+                                     "Employee data"
+                                 ],
+                      "actors":  [
+                                     "HR"
+                                 ]
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

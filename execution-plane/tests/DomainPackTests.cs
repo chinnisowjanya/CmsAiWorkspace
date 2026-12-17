@@ -19,7 +19,10 @@ public class DomainPackTests
         Assert.Equal(DomainPackMaturity.Established, pack.Manifest.Maturity);
         Assert.Equal("Ease of Doing Business / Single Window", pack.Manifest.DisplayName);
         Assert.Contains("investor-application", pack.Manifest.Description);
-        Assert.Single(registry.List());
+        Assert.Equal(4, registry.List().Count);
+        Assert.Contains(registry.List(), item => item.DomainId == "banking");
+        Assert.Contains(registry.List(), item => item.DomainId == "healthcare");
+        Assert.Contains(registry.List(), item => item.DomainId == "erp");
     }
 
     [Fact]
@@ -63,9 +66,10 @@ public class DomainPackTests
     public void Missing_pack_is_reported_and_does_not_substitute_eodb()
     {
         var registry = LoadProduction();
-        Assert.Null(registry.Find("healthcare", null));
-        Assert.Null(registry.Find("banking", "1.0.0"));
-        var missing = Assert.Throws<InvalidOperationException>(() => registry.Require("healthcare", null));
+        Assert.NotNull(registry.Find("healthcare", null));
+        Assert.NotNull(registry.Find("banking", "1.0.0"));
+        Assert.Null(registry.Find("education", null));
+        var missing = Assert.Throws<InvalidOperationException>(() => registry.Require("education", null));
         Assert.Contains("not a substitute", missing.Message);
         Assert.DoesNotContain("Ease of Doing Business", missing.Message);
         var wrongVersion = Assert.Throws<InvalidOperationException>(() => registry.Require("eodb", "9.0.0"));
@@ -121,10 +125,9 @@ public class DomainPackTests
             var escapeError = Assert.Throws<InvalidOperationException>(() => DomainPackLoader.LoadDirectory(escaping, FactoryRoot(), Catalog()));
             Assert.Contains("escapes the factory root", escapeError.Message);
 
-            File.WriteAllText(Path.Combine(unsupported, "pack.json"), """{ "domainId": "healthcare", "version": "1.0.0" }""");
+            File.WriteAllText(Path.Combine(unsupported, "pack.json"), """{ "domainId": "education", "version": "1.0.0" }""");
             var unsupportedError = Assert.Throws<InvalidOperationException>(() => DomainPackLoader.LoadDirectory(unsupported, FactoryRoot(), Catalog()));
-            Assert.Contains("not implemented", unsupportedError.Message);
-            Assert.Contains("does not substitute eodb", unsupportedError.Message);
+            Assert.Contains("displayName", unsupportedError.Message, StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -374,6 +377,10 @@ public class DomainPackTests
         public Task<OrchestrationTask?> GetTaskAsync(Guid taskId, CancellationToken cancellationToken) => Unused<OrchestrationTask?>();
         public Task UpdateTaskAsync(OrchestrationTask task, CancellationToken cancellationToken) => Unused();
         public Task AddApprovalAsync(ApprovalRecord record, CancellationToken cancellationToken) => Unused();
+        public Task<IReadOnlyList<ApprovalRecord>> ListApprovalsAsync(Guid projectId, CancellationToken cancellationToken) => Unused<IReadOnlyList<ApprovalRecord>>();
+        public Task InvalidateApprovalsAsync(Guid projectId, IReadOnlyList<string> gates, CancellationToken cancellationToken) => Unused();
+        public Task ReplaceValidationResultsAsync(Guid projectId, Guid runId, IReadOnlyList<ValidationResult> results, CancellationToken cancellationToken) => Unused();
+        public Task<IReadOnlyList<ValidationResult>> ListValidationResultsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => Unused<IReadOnlyList<ValidationResult>>();
         public Task<IReadOnlyList<AuditEntry>> ListAuditsAsync(int limit, CancellationToken cancellationToken) => Unused<IReadOnlyList<AuditEntry>>();
         public Task AddAiUsageAsync(AiUsageEntry entry, CancellationToken cancellationToken) => Unused();
         public Task<IReadOnlyList<KnowledgeChunk>> ListChunksAsync(string? projectKey, CancellationToken cancellationToken) => Unused<IReadOnlyList<KnowledgeChunk>>();
@@ -383,6 +390,12 @@ public class DomainPackTests
         public Task<IReadOnlyList<GeneratedArtifact>> ListArtifactsAsync(Guid projectId, CancellationToken cancellationToken) => Unused<IReadOnlyList<GeneratedArtifact>>();
         public Task SaveBlueprintAsync(BlueprintRecord record, CancellationToken cancellationToken) => Unused();
         public Task<BlueprintRecord?> GetBlueprintAsync(Guid projectId, CancellationToken cancellationToken) => Unused<BlueprintRecord?>();
+        public Task AddReviewFindingAsync(ReviewFindingRecord finding, CancellationToken cancellationToken) => Unused();
+        public Task<IReadOnlyList<ReviewFindingRecord>> ListReviewFindingsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => Unused<IReadOnlyList<ReviewFindingRecord>>();
+        public Task AddCorrectionAttemptAsync(CorrectionAttemptRecord attempt, CancellationToken cancellationToken) => Unused();
+        public Task<IReadOnlyList<CorrectionAttemptRecord>> ListCorrectionAttemptsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken) => Unused<IReadOnlyList<CorrectionAttemptRecord>>();
+        public Task ReplaceIntegrationRequirementsAsync(Guid projectId, IReadOnlyList<IntegrationRequirementRecord> records, CancellationToken cancellationToken) => Unused();
+        public Task<IReadOnlyList<IntegrationRequirementRecord>> ListIntegrationRequirementsAsync(Guid projectId, CancellationToken cancellationToken) => Unused<IReadOnlyList<IntegrationRequirementRecord>>();
 
         private static Task Unused() => throw new NotSupportedException("The indexer must not use this store method.");
 

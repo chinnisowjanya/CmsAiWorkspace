@@ -1,0 +1,17 @@
+{
+    "items":  [
+                  {
+                      "status":  "illustrative",
+                      "name":  "Supplier portal",
+                      "id":  "INT-ERP-01",
+                      "purpose":  "Purchase collaboration"
+                  },
+                  {
+                      "status":  "illustrative",
+                      "name":  "Bank",
+                      "id":  "INT-ERP-02",
+                      "purpose":  "Payment settlement"
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

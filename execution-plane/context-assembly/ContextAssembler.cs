@@ -23,6 +23,9 @@ public static class AgentKnowledgeAccess
         "security-review" => [KnowledgeClass.Technology],
         "devops" => [KnowledgeClass.Technology],
         "platform.project-generator" => [KnowledgeClass.Document, KnowledgeClass.Technology],
+        "platform.code-review" => [KnowledgeClass.Technology],
+        "platform.build-validate" => [KnowledgeClass.Technology],
+        "platform.self-correction" => [KnowledgeClass.Technology],
         _ => []
     };
 
@@ -78,11 +81,9 @@ public sealed class ContextAssembler : IContextAssembler
         }
 
         var domain = await DomainScopeAsync(request, classes, exclusions, cancellationToken);
-        var technologyId = string.IsNullOrWhiteSpace(request.TechnologyId) ? null : request.TechnologyId.Trim();
-        if (classes.Contains(KnowledgeClass.Technology) && technologyId is null)
-        {
-            Add(exclusions, "Technology", "No technology is selected. Technology knowledge was not retrieved.", 1);
-        }
+        var technology = TechnologyScope(request, classes, exclusions);
+        var technologyId = technology.TechnologyId;
+        var technologyVersion = technology.TechnologyVersion;
 
         var hits = new List<SearchHit>();
         var taskText = request.TaskText?.Trim() ?? "";
@@ -124,6 +125,7 @@ public sealed class ContextAssembler : IContextAssembler
                     DomainPackVersion = knowledgeClass == KnowledgeClass.Domain ? domain.PackVersion : null,
                     RequireConfirmedDomain = knowledgeClass == KnowledgeClass.Domain && !request.UsePilotEodbScope,
                     TechnologyId = knowledgeClass == KnowledgeClass.Technology ? technologyId : null,
+                    TechnologyVersion = knowledgeClass == KnowledgeClass.Technology ? technologyVersion : null,
                     RepositoryKeys = repositories
                 }, cancellationToken);
                 hits.AddRange(found);
@@ -176,6 +178,7 @@ public sealed class ContextAssembler : IContextAssembler
             DomainPackId = domain.PackId,
             DomainPackVersion = domain.PackVersion,
             TechnologyId = technologyId,
+            TechnologyVersion = technologyVersion,
             RequirementReferences = includedFacts.Select(fact => fact.RequirementKey).Where(key => key.Length > 0).Distinct().ToList(),
             ApprovedFacts = includedFacts.Where(fact => fact.Approved).ToList(),
             Unresolved = includedFacts.Where(fact => fact.Unresolved).ToList(),
@@ -209,16 +212,38 @@ public sealed class ContextAssembler : IContextAssembler
 
         var current = await _discovery.GetCurrentAsync(request.ProjectId, cancellationToken);
         if (current is { ConfirmationStatus: ConfirmationStatus.Confirmed } &&
-            string.Equals(current.ConfirmedPackId, "eodb", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(current.ConfirmedPackId) &&
             !string.IsNullOrWhiteSpace(current.ConfirmedPackVersion))
         {
-            return ("eodb", current.ConfirmedPackVersion);
+            return (current.ConfirmedPackId, current.ConfirmedPackVersion);
         }
 
-        var reason = current?.ConfirmationStatus == ConfirmationStatus.Confirmed
-            ? "The confirmed domain pack is not eodb. EODB knowledge is not used as a fallback."
-            : "Domain is not confirmed. EODB knowledge is not used as a fallback.";
-        Add(exclusions, "Domain", reason, 1);
+        Add(exclusions, "Domain", "Domain is not confirmed. Domain-pack knowledge is not used as a fallback.", 1);
+        return (null, null);
+    }
+
+    private static (string? TechnologyId, string? TechnologyVersion) TechnologyScope(
+        ContextRequest request,
+        IReadOnlyList<KnowledgeClass> classes,
+        List<ContextExclusion> exclusions)
+    {
+        if (!classes.Contains(KnowledgeClass.Technology))
+        {
+            return (null, null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.TechnologyId))
+        {
+            var version = string.IsNullOrWhiteSpace(request.TechnologyVersion) ? null : request.TechnologyVersion.Trim();
+            return (request.TechnologyId.Trim(), version);
+        }
+
+        if (request.UsePilotEodbScope)
+        {
+            return ("dotnet", "1.0.0");
+        }
+
+        Add(exclusions, "Technology", "No technology is selected. Technology knowledge was not retrieved.", 1);
         return (null, null);
     }
 

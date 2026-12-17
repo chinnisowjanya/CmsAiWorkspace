@@ -1,0 +1,136 @@
+{
+  "technologyId": "dotnet",
+  "name": ".NET",
+  "version": "1.0.0",
+  "description": "Pilot .NET technology pack. Maturity pilot means investor-application and modular-monolith-scaffold generate, build, and their unit tests have passed inside the factory. It does not mean every .NET application type or capability is implemented, and scaffold still requires a domain pack that declares the slice.",
+  "maturity": "pilot",
+  "runtimes": [ ".NET 10" ],
+  "frameworks": [ "ASP.NET Core", "net10.0" ],
+  "databases": [ "sqlite" ],
+  "architecturePatterns": [ "modular-monolith" ],
+  "allowedDomainIds": [ "eodb" ],
+  "guidancePaths": [
+    "control-plane/standards/dotnet.md"
+  ],
+  "capabilities": [
+    {
+      "id": "investor-application",
+      "name": "Investor application generation",
+      "description": "Generates the EODB investor-application slice through the existing ProjectGenerator. Allowed only when the confirmed domain is eodb.",
+      "status": "implemented",
+      "implementationComponent": "ProjectGenerator"
+    },
+    {
+      "id": "project-scaffolding",
+      "name": "Project scaffolding",
+      "description": "General project scaffolding for arbitrary domains. Not a standalone generator in this pack version.",
+      "status": "planned"
+    },
+    {
+      "id": "api-generation",
+      "name": "API generation",
+      "description": "Standalone API generation outside the investor slice is not registered.",
+      "status": "planned"
+    },
+    {
+      "id": "razor-ui-generation",
+      "name": "Razor UI generation",
+      "description": "Standalone Razor UI generation outside the investor slice is not registered.",
+      "status": "planned"
+    },
+    {
+      "id": "database-integration",
+      "name": "Database integration",
+      "description": "Standalone database adapter generation outside the investor slice is not registered. The pilot slice uses EF Core SQLite.",
+      "status": "planned"
+    },
+    {
+      "id": "authentication-authorization",
+      "name": "Authentication and authorization",
+      "description": "The pilot does not emit an auth scheme. No identity provider is registered.",
+      "status": "unimplemented"
+    },
+    {
+      "id": "unit-test-generation",
+      "name": "Unit-test generation",
+      "description": "Standalone unit-test generation outside the investor slice is not registered.",
+      "status": "planned"
+    },
+    {
+      "id": "integration-test-generation",
+      "name": "Integration-test generation",
+      "description": "Integration-test generation is not implemented.",
+      "status": "unimplemented"
+    },
+    {
+      "id": "build-validation",
+      "name": "Build validation",
+      "description": "Host-side dotnet test invocation exists for the generated investor solution. Pack-owned validation commands are not a separate registered generator.",
+      "status": "planned"
+    },
+    {
+      "id": "deployment-configuration",
+      "name": "Deployment configuration",
+      "description": "No container or cloud deploy templates are registered. Deployment remains skipped.",
+      "status": "unimplemented"
+    },
+    {
+      "id": "modular-monolith-scaffold",
+      "name": "Modular monolith scaffold",
+      "description": "Domain-neutral modular monolith scaffold via GenericScaffoldGenerator. Requires a domain pack that declares this slice as implemented. Synthetic acceptance fixtures may declare it; production eodb does not.",
+      "status": "implemented",
+      "implementationComponent": "GenericScaffoldGenerator"
+    },
+    {
+      "id": "rest-http-client",
+      "name": "REST HTTP client generation",
+      "description": "Typed HttpClient adapters with secret references. Does not imply live external connectivity.",
+      "status": "implemented",
+      "implementationComponent": "IntegrationGenerator"
+    },
+    {
+      "id": "oauth2-client-credentials",
+      "name": "OAuth2 client-credentials configuration",
+      "description": "Configuration abstraction with secret references only. No credentials are generated.",
+      "status": "implemented",
+      "implementationComponent": "IntegrationGenerator"
+    },
+    {
+      "id": "webhook-receiver",
+      "name": "Webhook receiver generation",
+      "description": "Webhook endpoint with signature-verification abstraction and duplicate-event protection.",
+      "status": "implemented",
+      "implementationComponent": "IntegrationGenerator"
+    },
+    {
+      "id": "soap-wsdl-client",
+      "name": "SOAP WSDL client generation",
+      "description": "WSDL-driven SOAP client generation is not implemented.",
+      "status": "unimplemented"
+    },
+    {
+      "id": "messaging-adapter",
+      "name": "Messaging adapter generation",
+      "description": "SQS/RabbitMQ/Service Bus adapters are not implemented.",
+      "status": "unimplemented"
+    }
+  ],
+  "validationRules": [
+    {
+      "id": "dotnet-test",
+      "description": "Generated investor solutions are verified with dotnet test inside the factory pilot test."
+    },
+    {
+      "id": "secret-scan",
+      "description": "Generated output is scanned with SecretScan before the run completes."
+    },
+    {
+      "id": "sql-create-only",
+      "description": "SQL, when present, must pass SqlSafety.EnsureCreateOnly."
+    },
+    {
+      "id": "no-government-connection",
+      "description": "The pack must not emit a connection to a government database."
+    }
+  ]
+}

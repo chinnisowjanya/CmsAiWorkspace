@@ -1,10 +1,13 @@
 using System.Text.Json;
+using EodbFactory.AiEngineering;
 using EodbFactory.Context;
 using EodbFactory.Domain;
 using EodbFactory.DomainDiscovery;
 using EodbFactory.DomainPacks;
 using EodbFactory.Generation;
+using EodbFactory.Orchestration;
 using EodbFactory.Requirements;
+using EodbFactory.TechnologyPacks;
 using EodbFactory.Validation;
 
 namespace EodbFactory.Agents;
@@ -17,10 +20,20 @@ public sealed class AgentRuntime : IAgentRuntime
     private readonly IKnowledgeSearch _search;
     private readonly IModuleCatalog _catalog;
     private readonly IProjectGenerator _generator;
+    private readonly IGenericApplicationScaffoldGenerator _scaffoldGenerator;
     private readonly IAIModelProvider _models;
     private readonly IDomainDiscoveryService _discovery;
     private readonly IContextAssembler _context;
     private readonly IKnowledgeIngestion _ingestion;
+    private readonly ITechnologyPackRegistry _technologies;
+    private readonly ITechnologyCompatibilityService _compatibility;
+    private readonly IArchitecturePlanner _planner;
+    private readonly IValidationReporter _validation;
+    private readonly ICodeReviewService _codeReview;
+    private readonly ISelfCorrectionEngine _correction;
+    private readonly IGenerationPlanBuilder _plans;
+    private readonly AiEngineeringOptions _engineering;
+    private readonly string _generatedRoot;
     private readonly ContextBudgetOptions _budget;
 
     public AgentRuntime(
@@ -30,10 +43,20 @@ public sealed class AgentRuntime : IAgentRuntime
         IKnowledgeSearch search,
         IModuleCatalog catalog,
         IProjectGenerator generator,
+        IGenericApplicationScaffoldGenerator scaffoldGenerator,
         IAIModelProvider models,
         IDomainDiscoveryService discovery,
         IContextAssembler context,
         IKnowledgeIngestion ingestion,
+        ITechnologyPackRegistry technologies,
+        ITechnologyCompatibilityService compatibility,
+        IArchitecturePlanner planner,
+        IValidationReporter validation,
+        ICodeReviewService codeReview,
+        ISelfCorrectionEngine correction,
+        IGenerationPlanBuilder plans,
+        AiEngineeringOptions engineering,
+        string generatedRoot,
         ContextBudgetOptions budget)
     {
         _definitions = definitions;
@@ -42,10 +65,20 @@ public sealed class AgentRuntime : IAgentRuntime
         _search = search;
         _catalog = catalog;
         _generator = generator;
+        _scaffoldGenerator = scaffoldGenerator;
         _models = models;
         _discovery = discovery;
         _context = context;
         _ingestion = ingestion;
+        _technologies = technologies;
+        _compatibility = compatibility;
+        _planner = planner;
+        _validation = validation;
+        _codeReview = codeReview;
+        _correction = correction;
+        _plans = plans;
+        _engineering = engineering;
+        _generatedRoot = generatedRoot;
         _budget = budget;
     }
 
@@ -79,17 +112,22 @@ public sealed class AgentRuntime : IAgentRuntime
             "domain-discovery" => await DiscoverDomainAsync(projectId, value => discoveryNeedsConfirmation = value, timeout.Token),
             "source-discovery" => await DiscoverAsync(projectId, timeout.Token),
             "reusable-module" => await MapModulesAsync(projectId, timeout.Token),
-            "solution-architect" => await ArchitectAsync(projectId, timeout.Token),
-            "database-architect" => Database(),
+            "solution-architect" => await ArchitectAsync(task, projectId, timeout.Token),
+            "database-architect" => await DatabaseAsync(task, projectId, timeout.Token),
             "backend-developer" => Backend(),
             "frontend-developer" => Frontend(),
             "api-integration" => ApiContract(),
             "workflow-developer" => await Workflow(projectId, timeout.Token),
             "documentation" => Documentation(),
+            "platform.generation-approval" => await GenerationApprovalAsync(task, projectId, timeout.Token),
             "platform.project-generator" => await GenerateAsync(task, projectId, timeout.Token),
+            "platform.code-review" => await CodeReviewAsync(task, projectId, timeout.Token),
+            "platform.build-validate" => await BuildValidateAsync(task, projectId, timeout.Token),
+            "platform.self-correction" => await SelfCorrectionAsync(task, projectId, timeout.Token),
             "qa-testing" => await QaAsync(projectId, timeout.Token),
             "security-review" => await SecurityAsync(task, timeout.Token),
             "devops" => DevOps(),
+            "platform.acceptance" => await AcceptanceAsync(task, projectId, timeout.Token),
             _ => throw new InvalidOperationException($"No handler is registered for agent '{task.AgentId}'.")
         };
 
@@ -107,16 +145,22 @@ public sealed class AgentRuntime : IAgentRuntime
         }
 
         withNarrative["narrative"] = narrative.Text;
-        var bundle = await _context.AssembleAsync(new ContextRequest
+        if (AgentKnowledgeAccess.IsKnown(task.AgentId))
         {
-            ProjectId = projectId,
-            AgentId = task.AgentId,
-            TaskId = task.Id.ToString("D"),
-            TaskText = await ContextTaskTextAsync(projectId, task.AgentId, cancellationToken),
-            MaxCharacters = Math.Min(_budget.MaxCharacters, definition?.MaxInputCharacters ?? _budget.MaxCharacters),
-            UsePilotEodbScope = true
-        }, cancellationToken);
-        withNarrative["context"] = JsonSerializer.Deserialize<JsonElement>(FactoryJson.Serialize(bundle), FactoryJson.Options);
+            var universal = await IsUniversalAsync(task.RunId, cancellationToken);
+            var bundle = await _context.AssembleAsync(new ContextRequest
+            {
+                ProjectId = projectId,
+                AgentId = task.AgentId,
+                TaskId = task.Id.ToString("D"),
+                TaskText = await ContextTaskTextAsync(projectId, task.AgentId, cancellationToken),
+                MaxCharacters = Math.Min(_budget.MaxCharacters, definition?.MaxInputCharacters ?? _budget.MaxCharacters),
+                // Pilot workflow keeps EODB-scoped context. Universal uses confirmed discovery scope.
+                UsePilotEodbScope = !universal
+            }, cancellationToken);
+            withNarrative["context"] = JsonSerializer.Deserialize<JsonElement>(FactoryJson.Serialize(bundle), FactoryJson.Options);
+        }
+
         await _store.AddAiUsageAsync(new AiUsageEntry
         {
             Id = Guid.NewGuid(),
@@ -133,8 +177,15 @@ public sealed class AgentRuntime : IAgentRuntime
         return new AgentExecutionResult
         {
             OutputJson = FactoryJson.Serialize(withNarrative),
-            RequiresApproval = task.AgentId == "solution-architect" || discoveryNeedsConfirmation
+            RequiresApproval = task.RequiresApproval || task.AgentId == "solution-architect" || discoveryNeedsConfirmation
         };
+    }
+
+    private async Task<bool> IsUniversalAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        var run = await _store.GetRunAsync(runId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        return run.WorkflowName.Equals(WorkflowCatalog.UniversalDocumentToProject, StringComparison.OrdinalIgnoreCase);
     }
 
     private async Task<string> ContextTaskTextAsync(Guid projectId, string agentId, CancellationToken cancellationToken)
@@ -199,6 +250,13 @@ public sealed class AgentRuntime : IAgentRuntime
 
     private async Task<string> DomainAsync(Guid projectId, CancellationToken cancellationToken)
     {
+        var discovery = await _discovery.GetCurrentAsync(projectId, cancellationToken);
+        if (discovery is { ConfirmationStatus: ConfirmationStatus.Confirmed } &&
+            !string.Equals(discovery.ConfirmedDomainId, EodbDomainPack.DomainId, StringComparison.OrdinalIgnoreCase))
+        {
+            return FactoryJson.Serialize(new { modules = Array.Empty<object>(), note = "Confirmed domain is not eodb. EODB catalogue modules are not returned." });
+        }
+
         var requirements = await _store.ListRequirementsAsync(projectId, cancellationToken);
         var eligible = requirements.Where(StatementAssessor.IsGenerationInput).ToList();
         var keys = eligible.Select(record => record.ModuleKey).Where(key => !string.IsNullOrWhiteSpace(key)).Distinct().ToList();
@@ -249,13 +307,82 @@ public sealed class AgentRuntime : IAgentRuntime
         return FactoryJson.Serialize(new { mappings, gaps = requirements.Where(record => record.GapReason is not null).Select(record => record.RequirementKey) });
     }
 
-    private async Task<string> ArchitectAsync(Guid projectId, CancellationToken cancellationToken)
+    private async Task<string> ArchitectAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
     {
         var project = await _store.GetProjectAsync(projectId, cancellationToken)
             ?? throw new InvalidOperationException("Project was not found.");
         var requirements = await _store.ListRequirementsAsync(projectId, cancellationToken);
         var eligible = requirements.Where(StatementAssessor.IsGenerationInput).ToList();
         var hits = await _search.SearchAsync(new KnowledgeQuery { Text = "department approval investor registration common application form", Limit = 8 }, cancellationToken);
+        var technology = _technologies.Require(DotNetTechnologyPack.TechnologyId, DotNetTechnologyPack.Version);
+        if (await IsUniversalAsync(task.RunId, cancellationToken))
+        {
+            var discovery = await _discovery.GetCurrentAsync(projectId, cancellationToken);
+            var confirmed = discovery is { ConfirmationStatus: ConfirmationStatus.Confirmed };
+            var architecture = _planner.Plan(new ArchitecturePlanningRequest
+            {
+                ProjectId = projectId,
+                JurisdictionCode = project.StateCode,
+                DisplayName = project.StateName,
+                ConfirmedDomainId = discovery?.ConfirmedDomainId ?? discovery?.DetectedDomainId,
+                ConfirmedPackVersion = discovery?.ConfirmedPackVersion,
+                DomainConfirmed = confirmed,
+                Requirements = requirements,
+                Provenance = hits,
+                RequestedTechnologyPackId = technology.Manifest.TechnologyId,
+                RequestedTechnologyPackVersion = technology.Manifest.Version
+            });
+            await _store.SaveBlueprintAsync(new BlueprintRecord
+            {
+                ProjectId = projectId,
+                Json = FactoryJson.Serialize(architecture),
+                Approved = false,
+                DocumentKind = ArchitectureBlueprint.DocumentKind,
+                Version = 1,
+                UpdatedAt = DateTimeOffset.UtcNow
+            }, cancellationToken);
+            return FactoryJson.Serialize(new
+            {
+                blueprint = architecture,
+                filesWritten = false,
+                domainPack = new { id = architecture.DomainId, version = architecture.PackVersion },
+                technologyPack = new
+                {
+                    technology.Manifest.TechnologyId,
+                    technology.Manifest.Version,
+                    maturity = TechnologyPackMaturityParser.Format(technology.Manifest.Maturity)
+                },
+                statementReview = requirements.Select(record => new
+                {
+                    record.RequirementKey,
+                    statementStatus = record.StatementStatus is null ? null : StatementStatusParser.Format(record.StatementStatus.Value),
+                    statementReview = record.StatementReview is null ? null : StatementReviewParser.Format(record.StatementReview.Value),
+                    record.ClarificationNeeded,
+                    universalKind = record.UniversalKind is null ? null : UniversalKindParser.Format(record.UniversalKind.Value),
+                    record.DomainPackId,
+                    record.DomainLabel
+                })
+            });
+        }
+
+        var compatibility = _compatibility.Evaluate(new TechnologyCompatibilityRequest
+        {
+            DomainPackId = EodbDomainPack.DomainId,
+            DomainPackVersion = EodbDomainPack.Version,
+            DomainConfirmed = true,
+            TechnologyPackId = technology.Manifest.TechnologyId,
+            TechnologyPackVersion = technology.Manifest.Version,
+            CapabilityId = DotNetTechnologyPack.InvestorCapabilityId
+        });
+        var selection = _compatibility.InspectSelection(new TechnologyCompatibilityRequest
+        {
+            DomainPackId = EodbDomainPack.DomainId,
+            DomainPackVersion = EodbDomainPack.Version,
+            DomainConfirmed = true,
+            TechnologyPackId = technology.Manifest.TechnologyId,
+            TechnologyPackVersion = technology.Manifest.Version,
+            CapabilityId = DotNetTechnologyPack.InvestorCapabilityId
+        });
         var blueprint = new SolutionBlueprint
         {
             StateCode = project.StateCode,
@@ -276,11 +403,45 @@ public sealed class AgentRuntime : IAgentRuntime
             ProjectId = projectId,
             Json = FactoryJson.Serialize(blueprint),
             Approved = false,
+            DocumentKind = "SolutionBlueprint",
             UpdatedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
         return FactoryJson.Serialize(new
         {
             blueprint,
+            domainPack = new { id = EodbDomainPack.DomainId, version = EodbDomainPack.Version },
+            technologyPack = new
+            {
+                technology.Manifest.TechnologyId,
+                technology.Manifest.Name,
+                technology.Manifest.Version,
+                maturity = TechnologyPackMaturityParser.Format(technology.Manifest.Maturity),
+                capabilities = technology.Capabilities.Select(capability => new
+                {
+                    capability.Id,
+                    status = TechnologyCapabilityStatusParser.Format(capability.Status),
+                    capability.ImplementationComponent
+                })
+            },
+            technologySelection = new
+            {
+                selection.RequestedTechnologyId,
+                selection.SelectedTechnologyId,
+                selection.SelectedVersion,
+                selection.SelectedArchitecturePattern,
+                selection.SelectedDatabase,
+                selection.RequiredCapabilities,
+                selection.UnsupportedCapabilities,
+                selection.Rationale,
+                selection.SelectionGeneratesProject
+            },
+            compatibility = new
+            {
+                status = TechnologyCompatibilityStatusParser.Format(compatibility.Status),
+                compatibility.GenerationMayProceed,
+                compatibility.HumanApprovalRequired,
+                compatibility.Reasons
+            },
             statementReview = requirements.Select(record => new
             {
                 record.RequirementKey,
@@ -294,7 +455,28 @@ public sealed class AgentRuntime : IAgentRuntime
         });
     }
 
-    private static string Database() => FactoryJson.Serialize(new { sql = DatabaseScript.InvestorApplication() });
+    private async Task<string> DatabaseAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        if (await IsUniversalAsync(task.RunId, cancellationToken))
+        {
+            var stored = await _store.GetBlueprintAsync(projectId, cancellationToken);
+            if (stored is not null &&
+                (string.Equals(stored.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+                 stored.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal)))
+            {
+                var architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(stored.Json);
+                return FactoryJson.Serialize(new
+                {
+                    sql = architecture.Sql,
+                    note = string.IsNullOrWhiteSpace(architecture.Sql)
+                        ? "No investor SQL is emitted for this domain/slice."
+                        : "SQL copied from the approved architecture blueprint."
+                });
+            }
+        }
+
+        return FactoryJson.Serialize(new { sql = DatabaseScript.InvestorApplication() });
+    }
 
     private static string Backend() => FactoryJson.Serialize(new
     {
@@ -334,6 +516,22 @@ public sealed class AgentRuntime : IAgentRuntime
         sections = new[] { "Purpose", "Implemented slice", "Provenance", "Run" }
     });
 
+    private async Task<string> GenerationApprovalAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        var stored = await _store.GetBlueprintAsync(projectId, cancellationToken)
+            ?? throw new InvalidOperationException("No blueprint is stored for this project.");
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        return FactoryJson.Serialize(new
+        {
+            gate = ApprovalGates.Write,
+            architectureApproved = stored.Approved,
+            writeApproved = run.WriteApproved,
+            filesWritten = false,
+            note = "Write approval is required before the generator may create an output directory."
+        });
+    }
+
     private async Task<string> GenerateAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
     {
         var stored = await _store.GetBlueprintAsync(projectId, cancellationToken)
@@ -343,7 +541,51 @@ public sealed class AgentRuntime : IAgentRuntime
             throw new InvalidOperationException("Refusing to generate files before the blueprint is approved.");
         }
 
-        var blueprint = FactoryJson.Deserialize<SolutionBlueprint>(stored.Json);
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        var universal = run.WorkflowName.Equals(WorkflowCatalog.UniversalDocumentToProject, StringComparison.OrdinalIgnoreCase);
+        if (universal && !run.WriteApproved)
+        {
+            throw new InvalidOperationException("Refusing to generate files before write approval.");
+        }
+
+        ArchitectureBlueprint? architecture = null;
+        SolutionBlueprint blueprint;
+        if (string.Equals(stored.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+            stored.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal))
+        {
+            architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(stored.Json);
+            var isInvestorSlice = architecture.DomainId.Equals(EodbDomainPack.DomainId, StringComparison.OrdinalIgnoreCase) &&
+                                  architecture.SliceId.Equals(DotNetTechnologyPack.InvestorCapabilityId, StringComparison.OrdinalIgnoreCase);
+            var isScaffoldSlice = architecture.SliceId.Equals(DotNetTechnologyPack.ScaffoldCapabilityId, StringComparison.OrdinalIgnoreCase);
+
+            if (isScaffoldSlice)
+            {
+                return await GenerateScaffoldAsync(task, projectId, run, architecture, cancellationToken);
+            }
+
+            if (!isInvestorSlice)
+            {
+                var report = await PersistValidationAsync(task, projectId, run, architecture, null, generated: false, runUnitTests: false, cancellationToken);
+                return FactoryJson.Serialize(new
+                {
+                    generated = false,
+                    outputPath = (string?)null,
+                    implementedSlice = architecture.SliceId,
+                    notGenerated = architecture.NotGenerated,
+                    reason = "Generation is Unimplemented for this domain/slice. The investor generator was not called.",
+                    validationReportVersion = report.ReportVersion,
+                    filesWritten = false
+                });
+            }
+
+            blueprint = Adapt(architecture, projectId);
+        }
+        else
+        {
+            blueprint = FactoryJson.Deserialize<SolutionBlueprint>(stored.Json);
+        }
+
         blueprint.Approved = true;
         var tasks = await _store.GetTasksAsync(task.RunId, cancellationToken);
         var sql = ReadProperty(tasks, "database-architect", "sql");
@@ -358,9 +600,25 @@ public sealed class AgentRuntime : IAgentRuntime
             blueprint.Statuses = statuses;
         }
 
+        var compatibility = _compatibility.Evaluate(new TechnologyCompatibilityRequest
+        {
+            DomainPackId = architecture?.DomainId ?? EodbDomainPack.DomainId,
+            DomainPackVersion = architecture?.PackVersion ?? EodbDomainPack.Version,
+            DomainConfirmed = true,
+            TechnologyPackId = architecture?.TechnologyPackId ?? DotNetTechnologyPack.TechnologyId,
+            TechnologyPackVersion = architecture?.TechnologyPackVersion ?? DotNetTechnologyPack.Version,
+            CapabilityId = string.IsNullOrWhiteSpace(blueprint.ImplementedSlice)
+                ? DotNetTechnologyPack.InvestorCapabilityId
+                : blueprint.ImplementedSlice
+        });
+        if (!compatibility.GenerationMayProceed)
+        {
+            throw new InvalidOperationException(string.Join(" ", compatibility.Reasons));
+        }
+
         InvestorGenerationAdmission.EnsureAdmitted(
-            EodbDomainPack.DomainId,
-            InvestorGenerationAdmission.DotNetPackId,
+            architecture?.DomainId ?? EodbDomainPack.DomainId,
+            architecture?.TechnologyPackId ?? InvestorGenerationAdmission.DotNetPackId,
             blueprint.ImplementedSlice);
         var path = await _generator.GenerateAsync(blueprint, cancellationToken);
         await _store.AddArtifactAsync(new GeneratedArtifact
@@ -373,7 +631,382 @@ public sealed class AgentRuntime : IAgentRuntime
             Content = path,
             CreatedAt = DateTimeOffset.UtcNow
         }, cancellationToken);
-        return FactoryJson.Serialize(new { outputPath = path, implementedSlice = blueprint.ImplementedSlice });
+        run.OutputPath = path;
+        await _store.UpdateRunAsync(run, cancellationToken);
+        await PersistValidationAsync(task, projectId, run, architecture, blueprint, generated: true, runUnitTests: false, cancellationToken);
+        return FactoryJson.Serialize(new
+        {
+            generated = true,
+            outputPath = path,
+            implementedSlice = blueprint.ImplementedSlice,
+            filesWritten = true
+        });
+    }
+
+    private async Task<string> GenerateScaffoldAsync(
+        OrchestrationTask task,
+        Guid projectId,
+        OrchestrationRun run,
+        ArchitectureBlueprint architecture,
+        CancellationToken cancellationToken)
+    {
+        var requirements = await _store.ListRequirementsAsync(projectId, cancellationToken);
+        var result = await _scaffoldGenerator.GenerateAsync(new ScaffoldGenerationRequest
+        {
+            FactoryProjectId = projectId,
+            DomainPackId = architecture.DomainId,
+            DomainPackVersion = architecture.PackVersion ?? "",
+            DomainConfirmed = true,
+            TechnologyPackId = architecture.TechnologyPackId,
+            TechnologyPackVersion = architecture.TechnologyPackVersion,
+            Blueprint = architecture,
+            Requirements = requirements,
+            CapabilityId = DotNetTechnologyPack.ScaffoldCapabilityId,
+            ArchitectureApproved = architecture.Approved,
+            WriteApproved = run.WriteApproved && architecture.WriteApproved,
+            DestinationRoot = _generatedRoot,
+            OutputSlug = architecture.OutputSlug,
+            CorrelationId = task.Id
+        }, cancellationToken);
+
+        if (result.FilesWritten && !string.IsNullOrWhiteSpace(result.OutputPath))
+        {
+            await _store.AddArtifactAsync(new GeneratedArtifact
+            {
+                Id = Guid.NewGuid(),
+                ProjectId = projectId,
+                TaskId = task.Id,
+                Kind = "project",
+                Name = result.OutputPath,
+                Content = result.OutputPath,
+                CreatedAt = DateTimeOffset.UtcNow
+            }, cancellationToken);
+            run.OutputPath = result.OutputPath;
+            await _store.UpdateRunAsync(run, cancellationToken);
+        }
+
+        var report = await PersistValidationAsync(
+            task,
+            projectId,
+            run,
+            architecture,
+            null,
+            generated: result.FilesWritten,
+            runUnitTests: false,
+            cancellationToken);
+
+        return FactoryJson.Serialize(new
+        {
+            generated = result.FilesWritten,
+            outputPath = result.OutputPath,
+            implementedSlice = architecture.SliceId,
+            status = ScaffoldGenerationStatusParser.Format(result.Status),
+            result.Detail,
+            result.AdmissionFailures,
+            result.UnsupportedRequirements,
+            result.Conflicts,
+            traceability = result.Traceability,
+            validationReportVersion = report.ReportVersion,
+            filesWritten = result.FilesWritten,
+            reason = result.FilesWritten
+                ? null
+                : (string.IsNullOrWhiteSpace(result.Detail)
+                    ? "Generic scaffold generation did not write files."
+                    : result.Detail)
+        });
+    }
+
+    private async Task<string> AcceptanceAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        var stages = await _store.ListValidationResultsAsync(projectId, run.Id, cancellationToken);
+        if (stages.Count == 0)
+        {
+            var stored = await _store.GetBlueprintAsync(projectId, cancellationToken);
+            ArchitectureBlueprint? architecture = null;
+            SolutionBlueprint? pilot = null;
+            if (stored is not null &&
+                (string.Equals(stored.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+                 stored.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal)))
+            {
+                architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(stored.Json);
+            }
+            else if (stored is not null)
+            {
+                pilot = FactoryJson.Deserialize<SolutionBlueprint>(stored.Json);
+            }
+
+            var report = await PersistValidationAsync(
+                task,
+                projectId,
+                run,
+                architecture,
+                pilot,
+                generated: !string.IsNullOrWhiteSpace(run.OutputPath),
+                runUnitTests: false,
+                cancellationToken);
+            stages = report.Stages.ToList();
+        }
+
+        return FactoryJson.Serialize(new
+        {
+            gate = ApprovalGates.Acceptance,
+            reportVersion = run.ValidationReportVersion ?? 1,
+            stages = stages.Select(stage => new
+            {
+                stage.StageNumber,
+                stage.StageName,
+                status = ValidationStageStatusParser.Format(stage.Status),
+                stage.Detail
+            }),
+            productionReady = false,
+            note = "Acceptance acknowledges the validation report. It does not mark the software production-ready."
+        });
+    }
+
+    private async Task<ValidationReport> PersistValidationAsync(
+        OrchestrationTask task,
+        Guid projectId,
+        OrchestrationRun run,
+        ArchitectureBlueprint? architecture,
+        SolutionBlueprint? pilot,
+        bool generated,
+        bool runUnitTests,
+        CancellationToken cancellationToken)
+    {
+        var requirements = await _store.ListRequirementsAsync(projectId, cancellationToken);
+        var report = await _validation.EvaluateAsync(new ValidationEvaluationRequest
+        {
+            ProjectId = projectId,
+            RunId = run.Id,
+            OutputPath = run.OutputPath,
+            GeneratedRoot = _generatedRoot,
+            Architecture = architecture,
+            PilotBlueprint = pilot,
+            Requirements = requirements,
+            SolutionWasGenerated = generated,
+            RunUnitTests = runUnitTests
+        }, cancellationToken);
+        await _store.ReplaceValidationResultsAsync(projectId, run.Id, report.Stages, cancellationToken);
+        run.ValidationReportVersion = report.ReportVersion;
+        await _store.UpdateRunAsync(run, cancellationToken);
+        return report;
+    }
+
+    private static SolutionBlueprint Adapt(ArchitectureBlueprint architecture, Guid projectId) =>
+        new()
+        {
+            StateCode = architecture.JurisdictionCode,
+            StateName = architecture.DisplayName,
+            TargetFramework = architecture.TargetFramework,
+            Database = architecture.Database,
+            Modules = architecture.Modules.ToList(),
+            Gaps = architecture.Gaps.ToList(),
+            Statuses = architecture.Statuses.ToList(),
+            Sql = architecture.Sql,
+            Endpoints = architecture.Endpoints.ToList(),
+            Provenance = architecture.Provenance.ToList(),
+            Approved = architecture.Approved,
+            ImplementedSlice = architecture.SliceId
+        };
+
+    private async Task<string> CodeReviewAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        var requirements = await _store.ListRequirementsAsync(projectId, cancellationToken);
+        var stored = await _store.GetBlueprintAsync(projectId, cancellationToken);
+        ArchitectureBlueprint? architecture = null;
+        if (stored is not null &&
+            (string.Equals(stored.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+             stored.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal)))
+        {
+            architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(stored.Json);
+        }
+
+        GenerationPlan? plan = null;
+        if (architecture is not null && architecture.Approved)
+        {
+            try
+            {
+                plan = _plans.Build(new GenerationPlanRequest
+                {
+                    ProjectId = projectId,
+                    WorkflowId = run.Id,
+                    CorrelationId = run.Id.ToString("N"),
+                    Architecture = architecture,
+                    Requirements = requirements,
+                    ArchitectureApproved = true
+                });
+            }
+            catch
+            {
+                plan = null;
+            }
+        }
+
+        var report = _codeReview.Review(new CodeReviewRequest
+        {
+            ProjectId = projectId,
+            RunId = run.Id,
+            CorrelationId = run.Id.ToString("N"),
+            OutputPath = run.OutputPath ?? "",
+            Architecture = architecture,
+            Plan = plan,
+            Requirements = requirements
+        });
+
+        foreach (var finding in report.Findings)
+        {
+            await _store.AddReviewFindingAsync(new ReviewFindingRecord
+            {
+                Id = finding.FindingId,
+                ProjectId = projectId,
+                RunId = run.Id,
+                TaskId = task.Id,
+                Severity = finding.Severity.ToString(),
+                Category = finding.Category,
+                RelativePath = finding.RelativePath,
+                Symbol = finding.Symbol,
+                StartLine = finding.StartLine,
+                EndLine = finding.EndLine,
+                Summary = finding.Explanation,
+                Detail = finding.Evidence,
+                Status = finding.ReviewStatus,
+                CorrelationId = report.CorrelationId,
+                CreatedAt = report.CreatedAt
+            }, cancellationToken);
+        }
+
+        return FactoryJson.Serialize(new
+        {
+            reportId = report.ReportId,
+            filesModified = report.FilesModified,
+            selfApprovedCorrection = report.SelfApprovedCorrection,
+            findingCount = report.Findings.Count,
+            criticalCount = report.Findings.Count(item => item.Severity == ReviewSeverity.Critical),
+            findings = report.Findings
+        });
+    }
+
+    private async Task<string> BuildValidateAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        var stored = await _store.GetBlueprintAsync(projectId, cancellationToken);
+        ArchitectureBlueprint? architecture = null;
+        SolutionBlueprint? pilot = null;
+        if (stored is not null &&
+            (string.Equals(stored.DocumentKind, ArchitectureBlueprint.DocumentKind, StringComparison.Ordinal) ||
+             stored.Json.Contains("ArchitectureBlueprint", StringComparison.Ordinal)))
+        {
+            architecture = FactoryJson.Deserialize<ArchitectureBlueprint>(stored.Json);
+        }
+        else if (stored is not null)
+        {
+            pilot = FactoryJson.Deserialize<SolutionBlueprint>(stored.Json);
+        }
+
+        var generated = !string.IsNullOrWhiteSpace(run.OutputPath) && Directory.Exists(run.OutputPath);
+        var report = await PersistValidationAsync(
+            task,
+            projectId,
+            run,
+            architecture,
+            pilot,
+            generated,
+            runUnitTests: generated,
+            cancellationToken);
+
+        var unit = report.Stages.FirstOrDefault(stage => stage.StageName == "unit-tests");
+        return FactoryJson.Serialize(new
+        {
+            validationReportVersion = report.ReportVersion,
+            unitTestStatus = unit is null ? "Skipped" : ValidationStageStatusParser.Format(unit.Status),
+            unitTestDetail = unit?.Detail,
+            hasFailures = report.HasFailures,
+            stages = report.Stages.Select(stage => new
+            {
+                stage.StageNumber,
+                stage.StageName,
+                status = ValidationStageStatusParser.Format(stage.Status),
+                stage.Detail
+            })
+        });
+    }
+
+    private async Task<string> SelfCorrectionAsync(OrchestrationTask task, Guid projectId, CancellationToken cancellationToken)
+    {
+        var run = await _store.GetRunAsync(task.RunId, cancellationToken)
+            ?? throw new InvalidOperationException("Run was not found.");
+        var prior = await _store.ListCorrectionAttemptsAsync(projectId, run.Id, cancellationToken);
+        var stages = await _store.ListValidationResultsAsync(projectId, run.Id, cancellationToken);
+        var failed = stages.FirstOrDefault(stage => stage.Status == ValidationStageStatus.Failed &&
+                                                    (stage.StageName == "unit-tests" || stage.StageName == "build-validation"));
+
+        if (failed is null || string.IsNullOrWhiteSpace(run.OutputPath) || !Directory.Exists(run.OutputPath))
+        {
+            return FactoryJson.Serialize(new
+            {
+                outcome = CorrectionOutcome.Skipped.ToString(),
+                detail = "No actionable build/test failure evidence was present; correction skipped.",
+                attemptCount = prior.Count
+            });
+        }
+
+        // Platform does not invent file patches from model text. Without an authorized structured
+        // proposal, correction stops safely and preserves the failure report.
+        var proposal = new CorrectionProposal
+        {
+            ProposalId = Guid.NewGuid(),
+            RunId = run.Id,
+            ProjectId = projectId,
+            FailureEvidence = failed.Detail,
+            FailureSource = failed.StageName,
+            Authorized = false,
+            Description = "Automatic model-authored patches are not authorized without a structured correction proposal."
+        };
+
+        var result = _correction.Apply(new SelfCorrectionRequest
+        {
+            ProjectId = projectId,
+            RunId = run.Id,
+            CorrelationId = run.Id.ToString("N"),
+            GeneratedProjectRoot = run.OutputPath,
+            FactoryGeneratedRoot = _generatedRoot,
+            Proposal = proposal,
+            PriorAttempts = prior.Count,
+            PriorFilesChanged = 0,
+            Limits = _engineering.Correction,
+            Rebuild = false,
+            Actor = "platform.self-correction"
+        });
+
+        if (result.Attempt is not null)
+        {
+            await _store.AddCorrectionAttemptAsync(result.Attempt, cancellationToken);
+        }
+
+        await _store.AddAuditAsync(new AuditEntry
+        {
+            Id = Guid.NewGuid(),
+            Actor = "platform.self-correction",
+            Action = "correction-evaluated",
+            Detail = result.Detail,
+            At = DateTimeOffset.UtcNow
+        }, cancellationToken);
+
+        return FactoryJson.Serialize(new
+        {
+            outcome = result.Outcome.ToString(),
+            result.AttemptNumber,
+            result.Detail,
+            result.RebuildExecuted,
+            result.RebuildSucceeded,
+            filesModified = result.ModifiedFiles,
+            acceptanceBlocked = result.Outcome is CorrectionOutcome.LimitReached or CorrectionOutcome.Failed or CorrectionOutcome.Rejected
+        });
     }
 
     private async Task<string> QaAsync(Guid projectId, CancellationToken cancellationToken)
@@ -412,6 +1045,7 @@ public sealed class AgentRuntime : IAgentRuntime
         confirmation(view.ConfirmationStatus == ConfirmationStatus.Pending);
         return FactoryJson.Serialize(new
         {
+            discoveryId = view.Id,
             discoveryStatus = DiscoveryStatusParser.Format(view.DiscoveryStatus),
             confirmationStatus = ConfirmationStatusParser.Format(view.ConfirmationStatus),
             packAvailability = PackAvailabilityParser.Format(view.PackAvailability),

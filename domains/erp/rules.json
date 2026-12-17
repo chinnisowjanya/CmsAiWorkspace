@@ -1,0 +1,21 @@
+{
+    "items":  [
+                  {
+                      "id":  "BR-ERP-01",
+                      "description":  "Tax rates, valuation methods, and approval limits must not be invented.",
+                      "approvalStatus":  "accepted-guardrail",
+                      "provenance":  "curated guardrail",
+                      "applicableDomain":  "erp",
+                      "confidence":  1
+                  },
+                  {
+                      "id":  "BR-ERP-02",
+                      "description":  "Organization-specific accounting policy is unresolved.",
+                      "approvalStatus":  "unapproved",
+                      "provenance":  "unresolved",
+                      "applicableDomain":  "erp",
+                      "confidence":  0
+                  }
+              ],
+    "verificationStatus":  "unresolved"
+}

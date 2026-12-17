@@ -1,0 +1,23 @@
+{
+    "items":  [
+                  {
+                      "status":  "illustrative",
+                      "name":  "LIS",
+                      "id":  "INT-HC-01",
+                      "purpose":  "Laboratory information system"
+                  },
+                  {
+                      "status":  "illustrative",
+                      "name":  "Pharmacy",
+                      "id":  "INT-HC-02",
+                      "purpose":  "Prescription fulfillment"
+                  },
+                  {
+                      "status":  "illustrative",
+                      "name":  "Payer",
+                      "id":  "INT-HC-03",
+                      "purpose":  "Insurance claims"
+                  }
+              ],
+    "verificationStatus":  "illustrative"
+}

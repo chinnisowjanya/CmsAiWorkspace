@@ -1,0 +1,108 @@
+{
+    "modules":  [
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Curated catalogue note.",
+                                            "symbol":  "patient-registration",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "patient-management",
+                        "name":  "Patient Management",
+                        "keywords":  [
+                                         "patient registration",
+                                         "patient management"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "appointment-scheduling",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "appointment-management",
+                        "name":  "Appointment Management",
+                        "keywords":  [
+                                         "appointment scheduling",
+                                         "appointment"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Administrative workflow catalogue only.",
+                                            "symbol":  "clinical-encounter",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "clinical-encounter",
+                        "name":  "Clinical Encounter Management",
+                        "keywords":  [
+                                         "clinical encounter",
+                                         "encounter"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "laboratory-order",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "laboratory-management",
+                        "name":  "Laboratory Management",
+                        "keywords":  [
+                                         "laboratory order",
+                                         "laboratory result",
+                                         "lab result"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Curated.",
+                                            "symbol":  "hospital-admission",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "admission-discharge",
+                        "name":  "Admission and Discharge",
+                        "keywords":  [
+                                         "hospital admission",
+                                         "patient discharge",
+                                         "admission and discharge"
+                                     ],
+                        "commonality":  "common"
+                    },
+                    {
+                        "sources":  [
+                                        {
+                                            "path":  "domains/healthcare/processes.json",
+                                            "note":  "Access workflow only. Not clinical content.",
+                                            "symbol":  "medical-record-access",
+                                            "projectKey":  "HEALTHCARE-PACK"
+                                        }
+                                    ],
+                        "key":  "medical-records",
+                        "name":  "Medical Records",
+                        "keywords":  [
+                                         "medical record",
+                                         "medical records"
+                                     ],
+                        "commonality":  "common"
+                    }
+                ]
+}

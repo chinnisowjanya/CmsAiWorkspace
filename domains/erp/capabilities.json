@@ -1,0 +1,61 @@
+{
+    "verificationStatus":  "curated",
+    "items":  [
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Procurement",
+                      "id":  "procurement"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Inventory Management",
+                      "id":  "inventory-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Sales Management",
+                      "id":  "sales-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Customer Management",
+                      "id":  "customer-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Supplier Management",
+                      "id":  "supplier-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Finance and Accounting",
+                      "id":  "finance-accounting"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Human Resources",
+                      "id":  "human-resources"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Asset Management",
+                      "id":  "asset-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Warehouse Management",
+                      "id":  "warehouse-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Order Management",
+                      "id":  "order-management"
+                  },
+                  {
+                      "implementedSoftware":  false,
+                      "name":  "Reporting and Analytics",
+                      "id":  "reporting-analytics"
+                  }
+              ],
+    "note":  "Catalogue capabilities are not implemented software capabilities."
+}

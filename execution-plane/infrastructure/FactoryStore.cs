@@ -130,6 +130,41 @@ public sealed class FactoryStore : IFactoryStore
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<ApprovalRecord>> ListApprovalsAsync(Guid projectId, CancellationToken cancellationToken) =>
+        await _db.Approvals.Where(record => record.ProjectId == projectId).OrderByDescending(record => record.ApprovedAt).ToListAsync(cancellationToken);
+
+    public async Task InvalidateApprovalsAsync(Guid projectId, IReadOnlyList<string> gates, CancellationToken cancellationToken)
+    {
+        var set = gates.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var rows = await _db.Approvals.Where(record => record.ProjectId == projectId).ToListAsync(cancellationToken);
+        foreach (var row in rows.Where(record => record.Gate is not null && set.Contains(record.Gate) &&
+                                                 (record.Decision is null or ApprovalDecision.Approved)))
+        {
+            row.Decision = ApprovalDecision.Invalidated;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task ReplaceValidationResultsAsync(Guid projectId, Guid runId, IReadOnlyList<ValidationResult> results, CancellationToken cancellationToken)
+    {
+        var existing = await _db.ValidationResults.Where(result => result.ProjectId == projectId && result.RunId == runId).ToListAsync(cancellationToken);
+        _db.ValidationResults.RemoveRange(existing);
+        _db.ValidationResults.AddRange(results);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ValidationResult>> ListValidationResultsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken)
+    {
+        var query = _db.ValidationResults.Where(result => result.ProjectId == projectId);
+        if (runId is Guid id)
+        {
+            query = query.Where(result => result.RunId == id);
+        }
+
+        return await query.OrderBy(result => result.StageNumber).ToListAsync(cancellationToken);
+    }
+
     public async Task AddAuditAsync(AuditEntry entry, CancellationToken cancellationToken)
     {
         _db.Audits.Add(entry);
@@ -144,6 +179,54 @@ public sealed class FactoryStore : IFactoryStore
         _db.AiUsage.Add(entry);
         await _db.SaveChangesAsync(cancellationToken);
     }
+
+    public async Task AddReviewFindingAsync(ReviewFindingRecord finding, CancellationToken cancellationToken)
+    {
+        _db.ReviewFindings.Add(finding);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<ReviewFindingRecord>> ListReviewFindingsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken)
+    {
+        var query = _db.ReviewFindings.AsNoTracking().Where(finding => finding.ProjectId == projectId);
+        if (runId is Guid id)
+        {
+            query = query.Where(finding => finding.RunId == id);
+        }
+
+        return await query.OrderByDescending(finding => finding.CreatedAt).ToListAsync(cancellationToken);
+    }
+
+    public async Task AddCorrectionAttemptAsync(CorrectionAttemptRecord attempt, CancellationToken cancellationToken)
+    {
+        _db.CorrectionAttempts.Add(attempt);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<CorrectionAttemptRecord>> ListCorrectionAttemptsAsync(Guid projectId, Guid? runId, CancellationToken cancellationToken)
+    {
+        var query = _db.CorrectionAttempts.AsNoTracking().Where(attempt => attempt.ProjectId == projectId);
+        if (runId is Guid id)
+        {
+            query = query.Where(attempt => attempt.RunId == id);
+        }
+
+        return await query.OrderBy(attempt => attempt.AttemptNumber).ToListAsync(cancellationToken);
+    }
+
+    public async Task ReplaceIntegrationRequirementsAsync(Guid projectId, IReadOnlyList<IntegrationRequirementRecord> records, CancellationToken cancellationToken)
+    {
+        var existing = await _db.IntegrationRequirements.Where(record => record.ProjectId == projectId).ToListAsync(cancellationToken);
+        _db.IntegrationRequirements.RemoveRange(existing);
+        _db.IntegrationRequirements.AddRange(records);
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<IntegrationRequirementRecord>> ListIntegrationRequirementsAsync(Guid projectId, CancellationToken cancellationToken) =>
+        await _db.IntegrationRequirements.AsNoTracking()
+            .Where(record => record.ProjectId == projectId)
+            .OrderBy(record => record.RequirementId)
+            .ToListAsync(cancellationToken);
 
     public async Task ReplaceIndexedAsync(string projectKey, IReadOnlyCollection<string>? exactPaths, string? pathPrefix, IReadOnlyList<KnowledgeChunk> chunks, IReadOnlyList<CodeSymbolRecord> symbols, CancellationToken cancellationToken)
     {
@@ -227,14 +310,29 @@ public sealed class FactoryStore : IFactoryStore
         var existing = await _db.Blueprints.FirstOrDefaultAsync(item => item.ProjectId == record.ProjectId, cancellationToken);
         if (existing is null)
         {
+            if (record.Version <= 0)
+            {
+                record.Version = 1;
+            }
+
             _db.Blueprints.Add(record);
         }
         else
         {
+            var changed = !string.Equals(existing.Json, record.Json, StringComparison.Ordinal);
             existing.Json = record.Json;
             existing.Approved = record.Approved;
             existing.ApprovedBy = record.ApprovedBy;
             existing.UpdatedAt = record.UpdatedAt;
+            existing.DocumentKind = record.DocumentKind ?? existing.DocumentKind;
+            if (changed)
+            {
+                existing.Version = existing.Version <= 0 ? 2 : existing.Version + 1;
+            }
+            else if (record.Version > existing.Version)
+            {
+                existing.Version = record.Version;
+            }
         }
 
         await _db.SaveChangesAsync(cancellationToken);

@@ -1,0 +1,97 @@
+{
+    "domainId":  "banking",
+    "version":  "1.0.0",
+    "maturity":  "draft",
+    "displayName":  "Banking Domain Pack",
+    "description":  "Draft Banking Domain Pack domain pack. Catalogue content is curated or illustrative. No business generation capability is implemented. Maturity draft means the pack loads for discovery, classification, and knowledge isolation; it does not mean a production banking application is generated.",
+    "glossaryPaths":  [
+                          "domains/banking/glossary.md"
+                      ],
+    "moduleCatalogPath":  "knowledge-base/banking-module-catalog.json",
+    "domainNotePaths":  [
+                            "domains/banking/classification-guidance.md"
+                        ],
+    "entityCataloguePath":  "domains/banking/entities.json",
+    "processCataloguePath":  "domains/banking/processes.json",
+    "ruleCataloguePath":  "domains/banking/rules.json",
+    "capabilityCataloguePath":  "domains/banking/capabilities.json",
+    "integrationCataloguePath":  "domains/banking/integrations.json",
+    "classificationGuidancePath":  "domains/banking/classification-guidance.md",
+    "classifications":  [
+                            "common-banking",
+                            "product-specific",
+                            "regulatory-specific",
+                            "new-functionality"
+                        ],
+    "slices":  [
+                   {
+                       "id":  "modular-monolith-scaffold",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "customer-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "account-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "transaction-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "beneficiary-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "loan-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "kyc-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "payment-integration",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "ledger-reconciliation",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "statement-management",
+                       "status":  "unimplemented"
+                   },
+                   {
+                       "id":  "compliance-management",
+                       "status":  "unimplemented"
+                   }
+               ],
+    "forbiddenGeneratedNames":  [
+                                    "TG-iPASS",
+                                    "Nivesh Mitra",
+                                    "Meghalaya",
+                                    "TTAP",
+                                    "TG Industries"
+                                ],
+    "validationRules":  [
+                            {
+                                "id":  "no-invented-policy",
+                                "description":  "Do not invent rates, thresholds, clinical protocols, tax rules, or approval limits."
+                            },
+                            {
+                                "id":  "catalogue-not-generation",
+                                "description":  "Catalogue capabilities are not implemented generation capabilities."
+                            },
+                            {
+                                "id":  "forbidden-reference-names",
+                                "description":  "Generated output must not reference TG-iPASS, Nivesh Mitra, Meghalaya, TTAP, or TG Industries."
+                            },
+                            {
+                                "id":  "provenance-honesty",
+                                "description":  "Illustrative and unresolved content must not be treated as verified requirements."
+                            }
+                        ]
+}

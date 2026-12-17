@@ -38,6 +38,7 @@ public sealed class ContextRequest
     public int? MaxCharacters { get; set; }
     public bool UsePilotEodbScope { get; set; }
     public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
     public IReadOnlyList<string>? RepositoryKeys { get; set; }
 }
 
@@ -50,6 +51,7 @@ public sealed class ContextBundle
     public string? DomainPackId { get; set; }
     public string? DomainPackVersion { get; set; }
     public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
     public List<string> RequirementReferences { get; set; } = [];
     public List<ContextFact> ApprovedFacts { get; set; } = [];
     public List<ContextFact> Unresolved { get; set; } = [];

@@ -14,6 +14,9 @@
     <Compile Include="..\..\mcp-servers\**\*.cs" Link="mcp\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\domain-packs\**\*.cs" Link="domain-packs\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\domain-discovery\**\*.cs" Link="domain-discovery\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\technology-packs\**\*.cs" Link="technology-packs\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\context-assembly\**\*.cs" Link="context-assembly\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\ai-engineering\**\*.cs" Link="ai-engineering\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\integration-engineering\**\*.cs" Link="integration-engineering\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

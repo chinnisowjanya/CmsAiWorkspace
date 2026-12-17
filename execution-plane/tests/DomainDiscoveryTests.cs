@@ -29,20 +29,20 @@ public class DomainDiscoveryTests
 
         var banking = detector.Assess([Text("Banking account and loan management system")]);
         Assert.Equal("banking", banking.DetectedDomainId);
-        Assert.Equal(PackAvailability.Unavailable, banking.PackAvailability);
-        Assert.Null(banking.CandidatePackId);
+        Assert.Equal(PackAvailability.Available, banking.PackAvailability);
+        Assert.Equal("banking", banking.CandidatePackId);
         Assert.DoesNotContain(banking.Alternatives, candidate => candidate.DomainId == "eodb" && candidate.Identified);
 
         var healthcare = detector.Assess([Text("Hospital management and patient records")]);
         Assert.Equal("healthcare", healthcare.DetectedDomainId);
         Assert.Equal(DiscoveryStatus.HighConfidence, healthcare.DiscoveryStatus);
-        Assert.Equal(PackAvailability.Unavailable, healthcare.PackAvailability);
-        Assert.Null(healthcare.CandidatePackId);
+        Assert.Equal(PackAvailability.Available, healthcare.PackAvailability);
+        Assert.Equal("healthcare", healthcare.CandidatePackId);
         Assert.Equal(ConfirmationStatus.Pending, ConfirmationStatus.Pending);
 
         var erp = detector.Assess([Text("The enterprise resource planning system shall post the general ledger.")]);
         Assert.Equal("erp", erp.DetectedDomainId);
-        Assert.Equal(PackAvailability.Unavailable, erp.PackAvailability);
+        Assert.Equal(PackAvailability.Available, erp.PackAvailability);
 
         var education = detector.Assess([Text("The university admission office shall publish the examination system.")]);
         Assert.Equal("education", education.DetectedDomainId);
@@ -120,9 +120,13 @@ public class DomainDiscoveryTests
         var detector = new DomainDetector(Registry(), Options());
         var healthcare = detector.Assess([Text("The hospital management system shall store patient records.")]);
         Assert.Equal("healthcare", healthcare.DetectedDomainId);
-        Assert.Null(healthcare.CandidatePackId);
+        Assert.Equal("healthcare", healthcare.CandidatePackId);
         Assert.NotEqual("eodb", healthcare.CandidatePackId);
         Assert.DoesNotContain(healthcare.Evidence, match => match.DomainId == "eodb");
+        var education = detector.Assess([Text("The university admission office shall publish the examination system.")]);
+        Assert.Equal("education", education.DetectedDomainId);
+        Assert.Null(education.CandidatePackId);
+        Assert.Equal(PackAvailability.Unavailable, education.PackAvailability);
         Assert.Null(new DomainDetector(new EmptyRegistry(), Options()).Assess([Text("The investor shall register through the single-window portal.")]).CandidatePackId);
     }
 
@@ -337,12 +341,10 @@ public class DomainDiscoveryApiTests
         Assert.Equal("Ambiguous", result.GetProperty("discoveryStatus").GetString());
         Assert.False(result.TryGetProperty("detectedDomainId", out var detected) && detected.ValueKind == JsonValueKind.String);
         var id = result.GetProperty("id").GetGuid();
-        var unsupported = await client.PostAsJsonAsync($"/api/projects/{projectId}/domain-discovery/{id}/confirm", new { domainId = "healthcare", actor = "Reviewer" });
-        Assert.Equal(System.Net.HttpStatusCode.BadRequest, unsupported.StatusCode);
-        Assert.Contains("not a substitute", await unsupported.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
-        var selected = await PostJsonAsync(client, $"/api/projects/{projectId}/domain-discovery/{id}/confirm", new { domainId = "eodb", actor = "Reviewer" });
-        Assert.Equal("Confirmed", selected.GetProperty("confirmationStatus").GetString());
-        Assert.Equal("eodb", selected.GetProperty("confirmedDomainId").GetString());
+        var healthcareConfirm = await PostJsonAsync(client, $"/api/projects/{projectId}/domain-discovery/{id}/confirm", new { domainId = "healthcare", actor = "Reviewer" });
+        Assert.Equal("Confirmed", healthcareConfirm.GetProperty("confirmationStatus").GetString());
+        Assert.Equal("healthcare", healthcareConfirm.GetProperty("confirmedDomainId").GetString());
+        Assert.NotEqual("eodb", healthcareConfirm.GetProperty("confirmedDomainId").GetString());
         var rejected = await CreateProjectAsync(client, "REJ1");
         await UploadAsync(client, rejected, "Logistics and shipment tracking system");
         var low = await PostDiscoveryAsync(client, rejected);

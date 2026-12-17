@@ -1,0 +1,21 @@
+{
+    "items":  [
+                  {
+                      "id":  "BR-HC-01",
+                      "description":  "Clinical decision support and dosage logic are out of scope and must not be generated.",
+                      "approvalStatus":  "accepted-guardrail",
+                      "provenance":  "curated guardrail",
+                      "applicableDomain":  "healthcare",
+                      "confidence":  1
+                  },
+                  {
+                      "id":  "BR-HC-02",
+                      "description":  "Privacy and access-control requirements need facility confirmation.",
+                      "approvalStatus":  "unapproved",
+                      "provenance":  "unresolved",
+                      "applicableDomain":  "healthcare",
+                      "confidence":  0
+                  }
+              ],
+    "verificationStatus":  "unresolved"
+}
