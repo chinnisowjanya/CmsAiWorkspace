@@ -41,6 +41,7 @@ public sealed class FactoryStore : IFactoryStore
     {
         var existing = await _db.Requirements.Where(record => record.ProjectId == projectId).ToListAsync(cancellationToken);
         var existingLinks = await _db.TraceLinks.Where(link => link.ProjectId == projectId).ToListAsync(cancellationToken);
+        StatementAssessor.CarryForwardReview(existing, requirements);
         _db.Requirements.RemoveRange(existing);
         _db.TraceLinks.RemoveRange(existingLinks);
         _db.Requirements.AddRange(requirements);
@@ -53,6 +54,36 @@ public sealed class FactoryStore : IFactoryStore
 
     public async Task<IReadOnlyList<TraceLink>> ListTraceLinksAsync(Guid projectId, CancellationToken cancellationToken) =>
         await _db.TraceLinks.Where(link => link.ProjectId == projectId).ToListAsync(cancellationToken);
+
+    public async Task<RequirementRecord> ReviewStatementAsync(Guid projectId, string requirementKey, string decision, string? note, CancellationToken cancellationToken)
+    {
+        var record = await _db.Requirements.FirstOrDefaultAsync(
+            item => item.ProjectId == projectId && item.RequirementKey == requirementKey,
+            cancellationToken) ?? throw new InvalidOperationException($"Requirement '{requirementKey}' was not found.");
+        var status = record.StatementStatus;
+        var text = record.Text;
+        var classification = record.Classification;
+        var sourceDocument = record.SourceDocument;
+        var sourceLocator = record.SourceLocator;
+        var id = record.Id;
+        StatementAssessor.ApplyReview(record, decision, note);
+        if (record.StatementStatus != status || record.Text != text || record.Classification != classification ||
+            record.SourceDocument != sourceDocument || record.SourceLocator != sourceLocator || record.Id != id)
+        {
+            throw new InvalidOperationException("A statement review cannot change the requirement text, status, classification, or source.");
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        await AddAuditAsync(new AuditEntry
+        {
+            Id = Guid.NewGuid(),
+            Actor = "statement-review",
+            Action = StatementReviewParser.Format(record.StatementReview!.Value),
+            Detail = requirementKey,
+            At = DateTimeOffset.UtcNow
+        }, cancellationToken);
+        return record;
+    }
 
     public async Task SaveRunAsync(OrchestrationRun run, IReadOnlyList<OrchestrationTask> tasks, CancellationToken cancellationToken)
     {
@@ -149,6 +180,21 @@ public sealed class FactoryStore : IFactoryStore
         }
 
         return await query.ToListAsync(cancellationToken);
+    }
+
+    public async Task SaveKnowledgeChunkAsync(KnowledgeChunk chunk, CancellationToken cancellationToken)
+    {
+        var tracked = await _db.Chunks.FirstOrDefaultAsync(item => item.Id == chunk.Id, cancellationToken);
+        if (tracked is null)
+        {
+            _db.Chunks.Add(chunk);
+        }
+        else
+        {
+            _db.Entry(tracked).CurrentValues.SetValues(chunk);
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<CodeSymbolRecord>> ListSymbolsAsync(string? projectKey, string? name, CancellationToken cancellationToken)

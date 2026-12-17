@@ -165,8 +165,46 @@ public sealed class KnowledgeController : ControllerBase
     }
 
     [HttpGet("search")]
-    public async Task<IReadOnlyList<SearchHit>> Search([FromQuery] string q, [FromQuery] string? projectKey, [FromQuery] int limit = 20, CancellationToken cancellationToken = default) =>
-        await _search.SearchAsync(new KnowledgeQuery { Text = q, ProjectKey = projectKey, Limit = limit }, cancellationToken);
+    public async Task<IReadOnlyList<SearchHit>> Search(
+        [FromQuery] string q,
+        [FromQuery] string? projectKey,
+        [FromQuery] int limit = 20,
+        [FromQuery] string? knowledgeClass = null,
+        [FromQuery] Guid? factoryProjectId = null,
+        [FromQuery] string? domainPackId = null,
+        [FromQuery] string? domainPackVersion = null,
+        [FromQuery] string? technologyId = null,
+        [FromQuery] string? technologyVersion = null,
+        [FromQuery] string? sourceType = null,
+        [FromQuery] string? documentName = null,
+        [FromQuery] string? requirementKey = null,
+        [FromQuery] string? repositoryKeys = null,
+        [FromQuery] bool requireConfirmedDomain = false,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<string>? keys = repositoryKeys is null
+            ? null
+            : string.IsNullOrWhiteSpace(repositoryKeys)
+                ? []
+                : repositoryKeys.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return await _search.SearchAsync(new KnowledgeQuery
+        {
+            Text = q,
+            ProjectKey = projectKey,
+            Limit = limit,
+            KnowledgeClass = string.IsNullOrWhiteSpace(knowledgeClass) ? null : KnowledgeClassParser.Parse(knowledgeClass),
+            FactoryProjectId = factoryProjectId,
+            DomainPackId = domainPackId,
+            DomainPackVersion = domainPackVersion,
+            TechnologyId = technologyId,
+            TechnologyVersion = technologyVersion,
+            SourceType = sourceType,
+            DocumentName = documentName,
+            RequirementKey = requirementKey,
+            RepositoryKeys = keys,
+            RequireConfirmedDomain = requireConfirmedDomain
+        }, cancellationToken);
+    }
 
     [HttpGet("symbols")]
     public async Task<IReadOnlyList<CodeSymbolRecord>> Symbols([FromQuery] string? projectKey, [FromQuery] string? name, CancellationToken cancellationToken) =>
@@ -207,6 +245,45 @@ public sealed class AgentsController : ControllerBase
 }
 
 [ApiController]
+[Route("api/projects/{projectId:guid}/domain-discovery")]
+public sealed class DomainDiscoveryController : ControllerBase
+{
+    private readonly IDomainDiscoveryService _discovery;
+
+    public DomainDiscoveryController(IDomainDiscoveryService discovery) => _discovery = discovery;
+
+    [HttpPost]
+    public async Task<DomainDiscoveryView> Start(Guid projectId, CancellationToken cancellationToken) =>
+        await _discovery.StartAsync(projectId, cancellationToken);
+
+    [HttpGet]
+    public async Task<ActionResult<DomainDiscoveryView>> Current(Guid projectId, CancellationToken cancellationToken)
+    {
+        var view = await _discovery.GetCurrentAsync(projectId, cancellationToken);
+        return view is null ? NotFound() : view;
+    }
+
+    [HttpPost("{discoveryId:guid}/confirm")]
+    public async Task<DomainDiscoveryView> Confirm(Guid projectId, Guid discoveryId, [FromBody] DomainConfirmationRequest request, CancellationToken cancellationToken) =>
+        await _discovery.ConfirmAsync(projectId, discoveryId, request.DomainId, request.Actor, request.Note, cancellationToken);
+
+    [HttpPost("{discoveryId:guid}/reject")]
+    public async Task<DomainDiscoveryView> Reject(Guid projectId, Guid discoveryId, [FromBody] DomainConfirmationRequest request, CancellationToken cancellationToken) =>
+        await _discovery.RejectAsync(projectId, discoveryId, request.Actor, request.Note, cancellationToken);
+
+    [HttpPost("{discoveryId:guid}/reassess")]
+    public async Task<DomainDiscoveryView> Reassess(Guid projectId, Guid discoveryId, [FromBody] DomainConfirmationRequest request, CancellationToken cancellationToken) =>
+        await _discovery.ReassessAsync(projectId, discoveryId, request.Actor, request.Note, cancellationToken);
+}
+
+public sealed class DomainConfirmationRequest
+{
+    public string? DomainId { get; set; }
+    public string? Actor { get; set; }
+    public string? Note { get; set; }
+}
+
+[ApiController]
 [Route("api/projects/{projectId:guid}/requirements")]
 public sealed class RequirementsController : ControllerBase
 {
@@ -221,6 +298,17 @@ public sealed class RequirementsController : ControllerBase
     [HttpGet("trace")]
     public async Task<IReadOnlyList<TraceLink>> Trace(Guid projectId, CancellationToken cancellationToken) =>
         await _store.ListTraceLinksAsync(projectId, cancellationToken);
+
+    [HttpPost("{requirementKey}/review")]
+    public async Task<RequirementRecord> Review(Guid projectId, string requirementKey, [FromBody] StatementReviewRequest? request, CancellationToken cancellationToken)
+    {
+        if (request is null || string.IsNullOrWhiteSpace(request.Decision))
+        {
+            throw new ArgumentException("Decision must be Accepted or Rejected.");
+        }
+
+        return await _store.ReviewStatementAsync(projectId, requirementKey, request.Decision, request.Note, cancellationToken);
+    }
 }
 
 [ApiController]

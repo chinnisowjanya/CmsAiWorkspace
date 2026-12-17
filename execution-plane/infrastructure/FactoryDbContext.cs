@@ -20,6 +20,7 @@ public sealed class FactoryDbContext : DbContext
     public DbSet<AiUsageEntry> AiUsage => Set<AiUsageEntry>();
     public DbSet<GeneratedArtifact> Artifacts => Set<GeneratedArtifact>();
     public DbSet<BlueprintRecord> Blueprints => Set<BlueprintRecord>();
+    public DbSet<DomainDiscoveryRecord> DomainDiscoveries => Set<DomainDiscoveryRecord>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -27,6 +28,12 @@ public sealed class FactoryDbContext : DbContext
         modelBuilder.Entity<RequirementDocument>().HasKey(document => document.Id);
         modelBuilder.Entity<RequirementRecord>().HasKey(record => record.Id);
         modelBuilder.Entity<RequirementRecord>().HasIndex(record => record.ProjectId);
+        modelBuilder.Entity<RequirementRecord>().Property(record => record.StatementStatus)
+            .HasConversion(value => value == null ? null : StatementStatusParser.Format(value.Value), value => StatementStatusParser.ParseStored(value));
+        modelBuilder.Entity<RequirementRecord>().Property(record => record.StatementReview)
+            .HasConversion(value => value == null ? null : StatementReviewParser.Format(value.Value), value => StatementReviewParser.ParseStored(value));
+        modelBuilder.Entity<RequirementRecord>().Property(record => record.UniversalKind)
+            .HasConversion(value => value == null ? null : UniversalKindParser.Format(value.Value), value => UniversalKindParser.ParseStored(value));
         modelBuilder.Entity<TraceLink>().HasKey(link => link.Id);
         modelBuilder.Entity<KnowledgeChunk>().HasKey(chunk => chunk.Id);
         modelBuilder.Entity<KnowledgeChunk>().HasIndex(chunk => chunk.ProjectKey);
@@ -40,6 +47,16 @@ public sealed class FactoryDbContext : DbContext
         modelBuilder.Entity<AiUsageEntry>().HasKey(entry => entry.Id);
         modelBuilder.Entity<GeneratedArtifact>().HasKey(artifact => artifact.Id);
         modelBuilder.Entity<BlueprintRecord>().HasKey(record => record.ProjectId);
+        modelBuilder.Entity<DomainDiscoveryRecord>().HasKey(record => record.Id);
+        modelBuilder.Entity<DomainDiscoveryRecord>().HasIndex(record => record.ProjectId);
+        modelBuilder.Entity<DomainDiscoveryRecord>().Property(record => record.DiscoveryStatus)
+            .HasConversion(value => DiscoveryStatusParser.Format(value), value => DiscoveryStatusParser.Parse(value));
+        modelBuilder.Entity<DomainDiscoveryRecord>().Property(record => record.PackAvailability)
+            .HasConversion(value => PackAvailabilityParser.Format(value), value => PackAvailabilityParser.Parse(value));
+        modelBuilder.Entity<DomainDiscoveryRecord>().Property(record => record.ConfirmationStatus)
+            .HasConversion(value => ConfirmationStatusParser.Format(value), value => ConfirmationStatusParser.Parse(value));
         modelBuilder.Entity<KnowledgeChunk>().Property(chunk => chunk.Text).HasMaxLength(4000);
+        modelBuilder.Entity<KnowledgeChunk>().Property(chunk => chunk.KnowledgeClass)
+            .HasConversion(value => value == null ? null : KnowledgeClassParser.Format(value.Value), value => KnowledgeClassParser.ParseStored(value));
     }
 }

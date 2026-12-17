@@ -33,6 +33,21 @@ public sealed class RequirementRecord
     public string SourceDocument { get; set; } = "";
     public string SourceLocator { get; set; } = "";
     public string? GapReason { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(StatementStatusJsonConverter))]
+    public StatementStatus? StatementStatus { get; set; }
+    public string? StatementRuleId { get; set; }
+    public string? StatementBasis { get; set; }
+    public string? StatementEvidence { get; set; }
+    public string? ClarificationNeeded { get; set; }
+    public string? EvidenceRequirementKey { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(StatementReviewJsonConverter))]
+    public StatementReviewState? StatementReview { get; set; }
+    public string? StatementReviewNote { get; set; }
+    [System.Text.Json.Serialization.JsonConverter(typeof(UniversalKindJsonConverter))]
+    public UniversalKind? UniversalKind { get; set; }
+    public string? DomainPackId { get; set; }
+    public string? DomainPackVersion { get; set; }
+    public string? DomainLabel { get; set; }
 }
 
 public sealed class TraceLink
@@ -61,6 +76,20 @@ public sealed class KnowledgeChunk
     public string? GitCommit { get; set; }
     public string Text { get; set; } = "";
     public string EmbeddingJson { get; set; } = "[]";
+    public KnowledgeClass? KnowledgeClass { get; set; }
+    public string? FactoryProjectId { get; set; }
+    public string? DomainPackId { get; set; }
+    public string? DomainPackVersion { get; set; }
+    public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
+    public string? SourceType { get; set; }
+    public string? DocumentName { get; set; }
+    public string? Locator { get; set; }
+    public string? ContentHash { get; set; }
+    public string? IndexedAt { get; set; }
+    public string? RecordState { get; set; }
+    public string? Sensitivity { get; set; }
+    public string? RequirementKey { get; set; }
 }
 
 public sealed class CodeSymbolRecord

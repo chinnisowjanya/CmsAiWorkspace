@@ -47,6 +47,30 @@ public sealed class KnowledgeQuery
     public string Text { get; set; } = "";
     public string? ProjectKey { get; set; }
     public int Limit { get; set; } = 20;
+    public KnowledgeClass? KnowledgeClass { get; set; }
+    public Guid? FactoryProjectId { get; set; }
+    public string? DomainPackId { get; set; }
+    public string? DomainPackVersion { get; set; }
+    public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
+    public string? SourceType { get; set; }
+    public string? DocumentName { get; set; }
+    public string? RequirementKey { get; set; }
+    public IReadOnlyList<string>? RepositoryKeys { get; set; }
+    public bool RequireConfirmedDomain { get; set; }
+
+    public bool UsesIsolation() =>
+        KnowledgeClass is not null ||
+        FactoryProjectId is not null ||
+        RepositoryKeys is not null ||
+        RequireConfirmedDomain ||
+        !string.IsNullOrWhiteSpace(DomainPackId) ||
+        !string.IsNullOrWhiteSpace(DomainPackVersion) ||
+        !string.IsNullOrWhiteSpace(TechnologyId) ||
+        !string.IsNullOrWhiteSpace(TechnologyVersion) ||
+        !string.IsNullOrWhiteSpace(SourceType) ||
+        !string.IsNullOrWhiteSpace(DocumentName) ||
+        !string.IsNullOrWhiteSpace(RequirementKey);
 }
 
 public sealed class SearchHit
@@ -60,6 +84,19 @@ public sealed class SearchHit
     public string? GitCommit { get; set; }
     public string Snippet { get; set; } = "";
     public double Score { get; set; }
+    public Guid? ChunkId { get; set; }
+    public string? KnowledgeClass { get; set; }
+    public string RetrievalMethod { get; set; } = "";
+    public string? DomainPackId { get; set; }
+    public string? DomainPackVersion { get; set; }
+    public string? TechnologyId { get; set; }
+    public string? TechnologyVersion { get; set; }
+    public string? FactoryProjectId { get; set; }
+    public string? SourceType { get; set; }
+    public string? DocumentName { get; set; }
+    public string? Locator { get; set; }
+    public string? ContentHash { get; set; }
+    public string? Reason { get; set; }
 }
 
 public sealed class ExtractedSegment
@@ -81,6 +118,7 @@ public sealed class DraftRequirement
     public bool Ambiguous { get; set; }
     public string Locator { get; set; } = "";
     public string DocumentName { get; set; } = "";
+    public string? LineMarker { get; set; }
 }
 
 public sealed class AIRequest
@@ -203,6 +241,7 @@ public interface IFactoryStore
     Task SaveRequirementsAsync(Guid projectId, IReadOnlyList<RequirementRecord> requirements, IReadOnlyList<TraceLink> links, CancellationToken cancellationToken);
     Task<IReadOnlyList<RequirementRecord>> ListRequirementsAsync(Guid projectId, CancellationToken cancellationToken);
     Task<IReadOnlyList<TraceLink>> ListTraceLinksAsync(Guid projectId, CancellationToken cancellationToken);
+    Task<RequirementRecord> ReviewStatementAsync(Guid projectId, string requirementKey, string decision, string? note, CancellationToken cancellationToken);
     Task SaveRunAsync(OrchestrationRun run, IReadOnlyList<OrchestrationTask> tasks, CancellationToken cancellationToken);
     Task<OrchestrationRun?> GetRunAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<OrchestrationRun>> ListRunsAsync(Guid? projectId, CancellationToken cancellationToken);
@@ -216,6 +255,7 @@ public interface IFactoryStore
     Task AddAiUsageAsync(AiUsageEntry entry, CancellationToken cancellationToken);
     Task ReplaceIndexedAsync(string projectKey, IReadOnlyCollection<string>? exactPaths, string? pathPrefix, IReadOnlyList<KnowledgeChunk> chunks, IReadOnlyList<CodeSymbolRecord> symbols, CancellationToken cancellationToken);
     Task<IReadOnlyList<KnowledgeChunk>> ListChunksAsync(string? projectKey, CancellationToken cancellationToken);
+    Task SaveKnowledgeChunkAsync(KnowledgeChunk chunk, CancellationToken cancellationToken);
     Task<IReadOnlyList<CodeSymbolRecord>> ListSymbolsAsync(string? projectKey, string? name, CancellationToken cancellationToken);
     Task AddArtifactAsync(GeneratedArtifact artifact, CancellationToken cancellationToken);
     Task<IReadOnlyList<GeneratedArtifact>> ListArtifactsAsync(Guid projectId, CancellationToken cancellationToken);

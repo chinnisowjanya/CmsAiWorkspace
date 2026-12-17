@@ -5,11 +5,14 @@ namespace EodbFactory.DocumentIntelligence;
 
 public sealed partial class RequirementTextExtractor : IRequirementExtractor
 {
-    [GeneratedRegex(@"^(?:FR|BR|NFR|REQ)?[- ]?\d+[.\):\-]\s*(.+)$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:(?<marker>FR|BR|NFR|REQ)[- ]?)?\d+[.\):\-]\s*(?<body>.+)$", RegexOptions.IgnoreCase)]
     private static partial Regex Numbered();
 
     [GeneratedRegex(@"\b(shall|must|should|will)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Normative();
+
+    [GeneratedRegex(@"\b(recommend(?:ed|ation)?s?|suggestions?|suggested|consider)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Recommendation();
 
     [GeneratedRegex(@"\b(etc\.?|tbd|as applicable|reasonable|and so on|to be decided)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Vague();
@@ -30,12 +33,13 @@ public sealed partial class RequirementTextExtractor : IRequirementExtractor
 
                 var numbered = Numbered().Match(line);
                 var normative = Normative().IsMatch(line);
-                if (!numbered.Success && !normative)
+                var recommendation = Recommendation().IsMatch(line);
+                if (!numbered.Success && !normative && !recommendation)
                 {
                     continue;
                 }
 
-                var text = numbered.Success ? numbered.Groups[1].Value.Trim() : line;
+                var text = numbered.Success ? numbered.Groups["body"].Value.Trim() : line;
                 if (text.Length < 20 || !seen.Add(text))
                 {
                     continue;
@@ -63,7 +67,10 @@ public sealed partial class RequirementTextExtractor : IRequirementExtractor
                     Confidence = confidence,
                     Ambiguous = ambiguous,
                     Locator = segment.Locator,
-                    DocumentName = document.FileName
+                    DocumentName = document.FileName,
+                    LineMarker = numbered.Success && numbered.Groups["marker"].Success
+                        ? numbered.Groups["marker"].Value.ToUpperInvariant()
+                        : null
                 });
             }
         }

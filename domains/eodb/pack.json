@@ -1,0 +1,54 @@
+{
+  "domainId": "eodb",
+  "version": "1.0.0",
+  "maturity": "established",
+  "displayName": "Ease of Doing Business / Single Window",
+  "description": "Established means the investigation reports and the 13-module catalogue were reviewed. It does not mean a full Single Window is generated. The only implemented slice is investor-application.",
+  "glossaryPaths": [
+    "control-plane/domain/sws-domain-glossary.md"
+  ],
+  "moduleCatalogPath": "knowledge-base/eodb-module-catalog.json",
+  "domainNotePaths": [
+    "control-plane/domain/eodb-domain-model.md",
+    "control-plane/domain/common-business-processes.md",
+    "control-plane/domain/domain-relationships.md",
+    "control-plane/domain/state-specific-variation.md",
+    "docs/investigation/WORKSPACE_DISCOVERY_REPORT.md",
+    "docs/investigation/EODB_COMMON_DOMAIN_ANALYSIS.md"
+  ],
+  "referenceManifestPath": "source-applications/manifest.json",
+  "classifications": [
+    "common-eodb",
+    "state-specific",
+    "department-specific",
+    "new-functionality"
+  ],
+  "slices": [
+    { "id": "investor-application", "status": "implemented" }
+  ],
+  "forbiddenGeneratedNames": [
+    "TG-iPASS",
+    "Nivesh Mitra",
+    "Meghalaya",
+    "TTAP",
+    "TG Industries"
+  ],
+  "validationRules": [
+    {
+      "id": "cite-state-specific",
+      "description": "State-specific catalogue matches are cited and are not copied into generated code."
+    },
+    {
+      "id": "no-invented-fees",
+      "description": "Fee schedules, department lists, and procedure bodies are not invented from catalogue notes."
+    },
+    {
+      "id": "investor-slice-only",
+      "description": "The implemented generation slice is investor-application. Other catalogue modules are named and not generated."
+    },
+    {
+      "id": "forbidden-reference-names",
+      "description": "Generated output must not reference TG-iPASS, Nivesh Mitra, Meghalaya, TTAP, or TG Industries."
+    }
+  ]
+}

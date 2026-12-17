@@ -12,13 +12,43 @@ public static class AgentCatalogLoader
         }
 
         var file = FactoryJson.Deserialize<DefinitionFile>(File.ReadAllText(path));
-        if (file.Agents.Count != 15)
+        var ids = file.Agents.Select(agent => agent.AgentId).ToList();
+        if (ids.Count != ids.Distinct(StringComparer.Ordinal).Count())
         {
-            throw new InvalidOperationException($"Expected 15 agent definitions and found {file.Agents.Count}.");
+            throw new InvalidOperationException("Agent definitions contain a duplicate id.");
+        }
+
+        var missing = RequiredIds.Where(id => !ids.Contains(id, StringComparer.Ordinal)).ToList();
+        var unexpected = ids.Where(id => !RequiredIds.Contains(id, StringComparer.Ordinal)).ToList();
+        if (missing.Count > 0 || unexpected.Count > 0 || ids.Count != RequiredIds.Length)
+        {
+            throw new InvalidOperationException($"Agent definitions must be the {RequiredIds.Length} configured specialists. Missing: {string.Join(", ", missing)}. Unexpected: {string.Join(", ", unexpected)}.");
         }
 
         return file.Agents;
     }
+
+    public static readonly string[] RequiredIds =
+    [
+        "business-analyst",
+        "requirement-extraction",
+        "domain-intelligence",
+        "domain-discovery",
+        "source-discovery",
+        "reusable-module",
+        "solution-architect",
+        "database-architect",
+        "backend-developer",
+        "frontend-developer",
+        "api-integration",
+        "workflow-developer",
+        "qa-testing",
+        "security-review",
+        "documentation",
+        "devops"
+    ];
+
+    public static bool HasHandler(string agentId) => RequiredIds.Contains(agentId, StringComparer.Ordinal);
 
     private sealed class DefinitionFile
     {

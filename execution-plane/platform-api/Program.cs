@@ -1,9 +1,12 @@
+using System.Globalization;
 using EodbFactory.Agents;
 using EodbFactory.Api;
 using EodbFactory.DocumentIntelligence;
 using EodbFactory.Domain;
+using EodbFactory.DomainPacks;
 using EodbFactory.Generation;
 using EodbFactory.Infrastructure;
+using EodbFactory.Context;
 using EodbFactory.Knowledge;
 using EodbFactory.Mcp;
 using EodbFactory.Orchestration;
@@ -37,7 +40,24 @@ builder.Services.AddDbContext<FactoryDbContext>(options =>
 });
 
 builder.Services.AddScoped<IFactoryStore, FactoryStore>();
-builder.Services.AddSingleton<IModuleCatalog>(_ => ModuleCatalog.Load(FactoryPaths.Combine(builder.Configuration["Factory:ModuleCatalogPath"], "knowledge-base/eodb-module-catalog.json")));
+var moduleCatalogPath = FactoryPaths.Combine(builder.Configuration["Factory:ModuleCatalogPath"], "knowledge-base/eodb-module-catalog.json");
+var moduleCatalog = ModuleCatalog.Load(moduleCatalogPath);
+builder.Services.AddSingleton<IModuleCatalog>(moduleCatalog);
+var domainPackDirectory = FactoryPaths.Combine(builder.Configuration["Factory:DomainPackPath"], "domains");
+var domainPacks = DomainPackLoader.LoadDirectory(domainPackDirectory, FactoryPaths.Root, moduleCatalog);
+var eodbPack = domainPacks.Require(EodbDomainPack.DomainId, EodbDomainPack.Version);
+var declaredCatalog = Path.GetFullPath(Path.Combine(FactoryPaths.Root, eodbPack.Manifest.ModuleCatalogPath));
+if (!declaredCatalog.Equals(Path.GetFullPath(moduleCatalogPath), StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException("The eodb domain pack catalogue path does not match Factory:ModuleCatalogPath.");
+}
+
+builder.Services.AddSingleton<IDomainPackRegistry>(domainPacks);
+builder.Services.AddSingleton(DiscoveryConfiguration.Read(builder.Configuration));
+var contextBudget = new ContextBudgetOptions();
+builder.Configuration.GetSection("Context").Bind(contextBudget);
+contextBudget.EnsureValid();
+builder.Services.AddSingleton(contextBudget);
 builder.Services.AddSingleton<ISourceManifest>(_ => FileSourceManifest.Load(FactoryPaths.Combine(builder.Configuration["Factory:SourceManifestPath"], "source-applications/manifest.json")));
 builder.Services.AddSingleton(AgentCatalogLoader.Load(FactoryPaths.Combine(builder.Configuration["Factory:AgentDefinitionsPath"], "execution-plane/agents/definitions/agents.json")));
 builder.Services.AddScoped<IKnowledgeSearch, HybridKnowledgeSearch>();
@@ -46,6 +66,11 @@ builder.Services.AddScoped<ISourceIndexer, SourceCorpusIndexer>();
 builder.Services.AddScoped<IDocumentIntelligence, DocumentExtractor>();
 builder.Services.AddScoped<IRequirementExtractor, RequirementTextExtractor>();
 builder.Services.AddScoped<IRequirementPipeline, RequirementPipeline>();
+builder.Services.AddSingleton<IDomainDetector, EodbFactory.DomainDiscovery.DomainDetector>();
+builder.Services.AddScoped<IDomainDiscoveryStore, DomainDiscoveryStore>();
+builder.Services.AddScoped<IDomainDiscoveryService, EodbFactory.DomainDiscovery.DomainDiscoveryService>();
+builder.Services.AddScoped<IContextAssembler, ContextAssembler>();
+builder.Services.AddScoped<IKnowledgeIngestion, KnowledgeIngestionService>();
 var generatedRoot = FactoryPaths.Combine(builder.Configuration["Factory:GeneratedProjectsPath"], "generated-projects");
 Directory.CreateDirectory(generatedRoot);
 builder.Services.AddScoped<IProjectGenerator>(_ => new ProjectGenerator(generatedRoot));
@@ -82,6 +107,10 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var database = scope.ServiceProvider.GetRequiredService<FactoryDbContext>();
     await database.Database.EnsureCreatedAsync();
+    await RequirementStatementSchema.ApplyAsync(database, CancellationToken.None);
+    await RequirementClassificationSchema.ApplyAsync(database, CancellationToken.None);
+    await DomainDiscoverySchema.ApplyAsync(database, CancellationToken.None);
+    await KnowledgeChunkSchema.ApplyAsync(database, CancellationToken.None);
 }
 
 app.UseExceptionHandler(handler => handler.Run(async context =>
@@ -101,6 +130,37 @@ app.MapHealthChecks("/health");
 app.Run();
 
 public partial class Program;
+
+static class DiscoveryConfiguration
+{
+    public static DomainDiscoveryOptions Read(IConfiguration configuration)
+    {
+        var section = configuration.GetSection(DomainDiscoveryOptions.SectionName);
+        var options = new DomainDiscoveryOptions
+        {
+            ConfirmationThreshold = ReadUnitInterval(section, "ConfirmationThreshold", 0.75),
+            AlternativeMargin = ReadUnitInterval(section, "AlternativeMargin", 0.10)
+        };
+        options.EnsureValid();
+        return options;
+    }
+
+    private static double ReadUnitInterval(IConfigurationSection section, string key, double fallback)
+    {
+        var text = section[key];
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return fallback;
+        }
+
+        if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value))
+        {
+            throw new InvalidOperationException($"DomainDiscovery:{key} value '{text}' is not a number.");
+        }
+
+        return value;
+    }
+}
 
 public sealed class DatabaseHealthCheck : IHealthCheck
 {

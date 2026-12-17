@@ -1,4 +1,6 @@
 using EodbFactory.Domain;
+using EodbFactory.DomainPacks;
+using EodbFactory.Requirements;
 
 namespace EodbFactory.Requirements;
 
@@ -8,17 +10,20 @@ public sealed class RequirementPipeline : IRequirementPipeline
     private readonly IDocumentIntelligence _documents;
     private readonly IRequirementExtractor _extractor;
     private readonly IModuleCatalog _catalog;
+    private readonly IDomainPackRegistry _packs;
 
     public RequirementPipeline(
         IFactoryStore store,
         IDocumentIntelligence documents,
         IRequirementExtractor extractor,
-        IModuleCatalog catalog)
+        IModuleCatalog catalog,
+        IDomainPackRegistry packs)
     {
         _store = store;
         _documents = documents;
         _extractor = extractor;
         _catalog = catalog;
+        _packs = packs;
     }
 
     public async Task<RequirementAnalysis> AnalyzeProjectAsync(Guid projectId, CancellationToken cancellationToken)
@@ -52,6 +57,8 @@ public sealed class RequirementPipeline : IRequirementPipeline
             var best = matches.FirstOrDefault();
             var classification = Classify(draft.Text, best);
             var gap = GapReason(draft, best, classification);
+            var pack = _packs.Require(EodbDomainPack.DomainId, EodbDomainPack.Version);
+            var domain = pack.Classify(draft.Text);
             var key = $"REQ-{project.StateCode.ToUpperInvariant()}-{sequence:0000}";
             sequence++;
             var record = new RequirementRecord
@@ -66,8 +73,18 @@ public sealed class RequirementPipeline : IRequirementPipeline
                 Ambiguous = draft.Ambiguous || gap is not null && classification == "new-functionality",
                 SourceDocument = draft.DocumentName,
                 SourceLocator = draft.Locator,
-                GapReason = gap
+                GapReason = gap,
+                UniversalKind = UniversalKindAssessor.Assess(draft.Text, draft.LineMarker),
+                DomainPackId = pack.Manifest.DomainId,
+                DomainPackVersion = pack.Manifest.Version,
+                DomainLabel = domain?.Label
             };
+            var assessment = StatementAssessor.Assess(draft);
+            record.StatementStatus = assessment.Status;
+            record.StatementRuleId = assessment.RuleId;
+            record.StatementBasis = assessment.Basis;
+            record.StatementEvidence = assessment.Evidence;
+            record.ClarificationNeeded = assessment.Clarification;
             records.Add(record);
 
             string? ruleKey = null;
@@ -104,6 +121,14 @@ public sealed class RequirementPipeline : IRequirementPipeline
                     });
                 }
             }
+        }
+
+        foreach (var inference in StatementAssessor.InferActors(records))
+        {
+            inference.UniversalKind = UniversalKindAssessor.Assess(inference.Text);
+            inference.RequirementKey = $"REQ-{project.StateCode.ToUpperInvariant()}-{sequence:0000}";
+            sequence++;
+            records.Add(inference);
         }
 
         await _store.SaveRequirementsAsync(projectId, records, links, cancellationToken);

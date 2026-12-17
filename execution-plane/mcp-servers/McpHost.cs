@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using EodbFactory.Domain;
+using EodbFactory.DomainPacks;
 using EodbFactory.Generation;
 using EodbFactory.Requirements;
 using EodbFactory.Validation;
@@ -101,16 +102,20 @@ public sealed class McpHost : IMcpHost
 
     private async Task<object> Search(JsonElement arguments, string? origin, CancellationToken cancellationToken)
     {
-        var text = Required(arguments, "query");
-        var project = Optional(arguments, "projectKey");
-        var hits = await _search.SearchAsync(new KnowledgeQuery { Text = text, ProjectKey = project, Limit = 10 }, cancellationToken);
-        return origin is null ? hits : hits.Where(hit => hit.Origin == origin || hit.Origin == "catalog").ToList();
+        var query = QueryFrom(arguments, Required(arguments, "query"), 10);
+        var hits = await _search.SearchAsync(query, cancellationToken);
+        if (origin is null || query.UsesIsolation())
+        {
+            return hits;
+        }
+
+        return hits.Where(hit => hit.Origin == origin || hit.Origin == "catalog").ToList();
     }
 
     private async Task<object> Method(JsonElement arguments, CancellationToken cancellationToken)
     {
         var name = Required(arguments, "name");
-        var hits = await _search.SearchAsync(new KnowledgeQuery { Text = name, Limit = 5 }, cancellationToken);
+        var hits = await _search.SearchAsync(QueryFrom(arguments, name, 5), cancellationToken);
         var indexed = hits.Where(hit => hit.Origin == "index").ToList();
         if (indexed.Count > 0)
         {
@@ -168,7 +173,15 @@ public sealed class McpHost : IMcpHost
     {
         var text = Required(arguments, "text");
         var match = _catalog.Match(text, 1).FirstOrDefault();
-        return new { classification = RequirementPipeline.Classify(text, match), module = match?.Module.Key, confidence = match?.Score ?? 0 };
+        return new
+        {
+            classification = RequirementPipeline.Classify(text, match),
+            universalKind = UniversalKindParser.Format(UniversalKindAssessor.Assess(text)),
+            domainPackId = EodbDomainPack.DomainId,
+            domainLabel = EodbDomainPack.DomainLabelFor(text, match),
+            module = match?.Module.Key,
+            confidence = match?.Score ?? 0
+        };
     }
 
     private object Map(JsonElement arguments)
@@ -207,6 +220,10 @@ public sealed class McpHost : IMcpHost
             model.Sql = DatabaseScript.InvestorApplication();
         }
 
+        InvestorGenerationAdmission.EnsureAdmitted(
+            EodbDomainPack.DomainId,
+            InvestorGenerationAdmission.DotNetPackId,
+            model.ImplementedSlice);
         var path = await _generator.GenerateAsync(model, cancellationToken);
         return new { path };
     }
@@ -259,4 +276,55 @@ public sealed class McpHost : IMcpHost
 
     private static string? Optional(JsonElement arguments, string name) =>
         arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty(name, out var value) ? value.GetString() : null;
+
+    private static KnowledgeQuery QueryFrom(JsonElement arguments, string text, int limit)
+    {
+        var query = new KnowledgeQuery { Text = text, ProjectKey = Optional(arguments, "projectKey"), Limit = limit };
+        var knowledgeClass = Optional(arguments, "knowledgeClass");
+        if (!string.IsNullOrWhiteSpace(knowledgeClass))
+        {
+            query.KnowledgeClass = KnowledgeClassParser.Parse(knowledgeClass);
+        }
+
+        var factoryProject = Optional(arguments, "factoryProjectId");
+        if (!string.IsNullOrWhiteSpace(factoryProject))
+        {
+            if (!Guid.TryParse(factoryProject, out var projectId))
+            {
+                throw new ArgumentException("factoryProjectId is not a project id.");
+            }
+
+            query.FactoryProjectId = projectId;
+        }
+
+        query.DomainPackId = Optional(arguments, "domainPackId");
+        query.DomainPackVersion = Optional(arguments, "domainPackVersion");
+        query.TechnologyId = Optional(arguments, "technologyId");
+        query.TechnologyVersion = Optional(arguments, "technologyVersion");
+        query.SourceType = Optional(arguments, "sourceType");
+        query.DocumentName = Optional(arguments, "documentName");
+        query.RequirementKey = Optional(arguments, "requirementKey");
+        if (arguments.ValueKind == JsonValueKind.Object &&
+            arguments.TryGetProperty("requireConfirmedDomain", out var required) &&
+            (required.ValueKind == JsonValueKind.True ||
+             (required.ValueKind == JsonValueKind.String && bool.TryParse(required.GetString(), out var parsed) && parsed)))
+        {
+            query.RequireConfirmedDomain = true;
+        }
+
+        if (arguments.ValueKind == JsonValueKind.Object && arguments.TryGetProperty("repositoryKeys", out var keys))
+        {
+            if (keys.ValueKind != JsonValueKind.String)
+            {
+                throw new ArgumentException("repositoryKeys must be a comma-separated string.");
+            }
+
+            var value = keys.GetString() ?? "";
+            query.RepositoryKeys = string.IsNullOrWhiteSpace(value)
+                ? []
+                : value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        }
+
+        return query;
+    }
 }

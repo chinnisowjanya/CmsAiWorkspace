@@ -75,6 +75,7 @@ public sealed class SourceCorpusIndexer : ISourceIndexer
                     GitCommit = project.GitCommit
                 });
                 var text = $"{symbol.Kind} {symbol.Name}\n{symbol.Text}";
+                var stored = text.Length > 4000 ? text[..4000] : text;
                 chunks.Add(new KnowledgeChunk
                 {
                     Id = Guid.NewGuid(),
@@ -85,8 +86,13 @@ public sealed class SourceCorpusIndexer : ISourceIndexer
                     StartLine = symbol.StartLine,
                     EndLine = symbol.EndLine,
                     GitCommit = project.GitCommit,
-                    Text = text.Length > 4000 ? text[..4000] : text,
-                    EmbeddingJson = FactoryJson.Serialize(EodbFactory.Domain.DeterministicEmbedding.Embed(text))
+                    Text = stored,
+                    EmbeddingJson = FactoryJson.Serialize(EodbFactory.Domain.DeterministicEmbedding.Embed(text)),
+                    KnowledgeClass = KnowledgeClass.Implementation,
+                    SourceType = "repository",
+                    RecordState = "active",
+                    ContentHash = KnowledgeText.Sha256(stored),
+                    IndexedAt = DateTimeOffset.UtcNow.ToString("O")
                 });
             }
         }

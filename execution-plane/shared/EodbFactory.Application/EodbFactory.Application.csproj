@@ -12,5 +12,8 @@
     <Compile Include="..\..\project-generator\**\*.cs" Link="generation\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\validation-engine\**\*.cs" Link="validation\%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="..\..\mcp-servers\**\*.cs" Link="mcp\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\domain-packs\**\*.cs" Link="domain-packs\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\domain-discovery\**\*.cs" Link="domain-discovery\%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="..\..\context-assembly\**\*.cs" Link="context-assembly\%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
